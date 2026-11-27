@@ -388,9 +388,15 @@ def call_llm(
             last_exc = exc
             logger.warning("LLM attempt %d/%d failed: %s", attempt, max_retries, exc)
             if attempt < max_retries:
-                # Longer backoff on 429 rate limits (common on Groq free tier)
-                is_rate_limit = "429" in str(exc) or "rate limit" in str(exc).lower()
-                time.sleep(8.0 * attempt if is_rate_limit else 1.5 * attempt)
+                # Longer backoff on 429 rate limits (parse retry-after seconds if present)
+                msg = str(exc)
+                is_rate_limit = "429" in msg or "rate limit" in msg.lower()
+                if is_rate_limit:
+                    m_wait = re.search(r"try again in\s+([0-9.]+)s", msg, re.IGNORECASE)
+                    wait_s = (float(m_wait.group(1)) + 1.0) if m_wait else (15.0 * attempt)
+                    time.sleep(min(wait_s, 60.0))
+                else:
+                    time.sleep(1.5 * attempt)
 
     if call_logs is not None:
         call_logs.append(
@@ -401,7 +407,7 @@ def call_llm(
                 success=False,
             )
         )
-    raise LLMError(f"All {max_retries} LLM attempts failed") from last_exc
+    raise LLMError(f"All {max_retries} LLM attempts failed: {last_exc}") from last_exc
 
 
 # ─────────────────────────── JSON utilities ──────────────────────────────────

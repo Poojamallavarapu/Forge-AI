@@ -27,13 +27,13 @@ llm:
 
   # Token caps per call type
   token_caps:
-    agent_answer: 150
-    judge_verdict: 120
-    intake_questions: 400
-    generator_draft: 800
-    eval_gen: 600
-    critic: 400
-    report: 1200
+    agent_answer: 400
+    judge_verdict: 400
+    intake_questions: 600
+    generator_draft: 1200
+    eval_gen: 1500
+    critic: 600
+    report: 1500
 
   timeouts:
     default_seconds: 240
