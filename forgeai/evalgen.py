@@ -386,7 +386,7 @@ def _generate_category_batch(
             model=model,
             call_type="eval_gen",
             temperature=0.3,
-            max_tokens=min(max(count * 250, 900), 2048),
+            max_tokens=min(max(count * 350, 1200), 3000),
             json_schema=_GeneratedBatch.model_json_schema(),
             call_logs=call_logs,
         )
