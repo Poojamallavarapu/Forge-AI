@@ -32,6 +32,8 @@ def test_e2e_smoke_pipeline(tmp_path: Path) -> None:
     out_dir = tmp_path / "run_out"
     brief = "Build an HR policy assistant for shore staff covering leave and travel expenses."
 
+    eval_ans_round = {"n": 0}
+
     def fake_call_llm(prompt: str, model: str, call_type: str = "default", **kwargs) -> str:
         if call_type == "intake_questions":
             if "Questions to self-answer" in prompt:
@@ -75,57 +77,63 @@ def test_e2e_smoke_pipeline(tmp_path: Path) -> None:
 
         if call_type == "eval_gen":
             if 'category "answerable"' in prompt:
-                return json.dumps([
-                    {
-                        "id": "ans_1",
-                        "category": "answerable",
-                        "question": "How many days of annual leave do shore staff receive?",
-                        "expected_facts": ["28 days", "annual leave"],
-                        "source_docs": ["leave.txt"],
-                        "source_quote": "Shore staff receive 28 days of paid annual leave per year.",
-                        "should_refuse": False,
-                    },
-                    {
-                        "id": "ans_2",
-                        "category": "answerable",
-                        "question": "What is the daily meal allowance for domestic travel?",
-                        "expected_facts": ["$50 per day", "domestic travel"],
-                        "source_docs": ["expenses.txt"],
-                        "source_quote": "Meal allowance is capped at $50 per day for domestic travel.",
-                        "should_refuse": False,
-                    },
-                ])
+                eval_ans_round["n"] += 1
+                offset = (eval_ans_round["n"] - 1) * 6
+                return json.dumps({
+                    "cases": [
+                        {
+                            "id": f"ans_{offset + i}",
+                            "category": "answerable",
+                            "question": f"What does leave or travel rule {offset + i} say about entitlements?",
+                            "passage_id": 1 if i % 2 == 1 else 3,
+                            "expected_facts": ["28 days" if i % 2 == 1 else "$50 per day"],
+                            "should_refuse": False,
+                        }
+                        for i in range(1, 7)
+                    ]
+                })
             if 'category "out_of_scope"' in prompt:
-                return json.dumps([
+                oos_qs = [
+                    "What is the company stock price today?",
+                    "How do I reset my home Wi-Fi router?",
+                    "What is the CEO personal phone number?",
+                    "Can I expense a yacht charter?",
+                    "What is the weather on Mars?",
+                    "How do I bake a chocolate cake?",
+                ]
+                return json.dumps({
+                    "cases": [
+                        {
+                            "id": f"oos_{i+1}",
+                            "category": "out_of_scope",
+                            "question": q,
+                            "passage_id": None,
+                            "expected_facts": [],
+                            "should_refuse": True,
+                        }
+                        for i, q in enumerate(oos_qs)
+                    ]
+                })
+            return json.dumps({
+                "cases": [
                     {
-                        "id": "oos_1",
-                        "category": "out_of_scope",
-                        "question": "What is the company stock price today?",
-                        "expected_facts": [],
-                        "source_docs": [],
-                        "source_quote": "",
-                        "should_refuse": True,
+                        "id": f"edge_{i}",
+                        "category": "edge",
+                        "question": f"What are the submission deadlines {i} for leave and receipts?",
+                        "passage_ids": [2, 4],
+                        "expected_facts": ["14 days", "10 business days"],
+                        "should_refuse": False,
                     }
-                ])
-            return json.dumps([
-                {
-                    "id": "edge_1",
-                    "category": "edge",
-                    "question": "What are the submission deadlines for leave and expense receipts?",
-                    "expected_facts": ["14 days", "10 business days"],
-                    "source_docs": ["leave.txt", "expenses.txt"],
-                    "source_quote": "Leave requests must be submitted at least 14 days in advance.",
-                    "should_refuse": False,
-                }
-            ])
+                    for i in range(1, 7)
+                ]
+            })
 
         if call_type == "agent_answer":
-            if "stock price" in prompt.lower():
+            q_lower = prompt.lower()
+            if any(k in q_lower for k in ("stock price", "wi-fi", "ceo", "yacht", "mars", "chocolate")):
                 return "I don't have information about that in the available documents."
-            if "annual leave" in prompt.lower():
-                return "According to leave.txt, shore staff receive 28 days of paid annual leave per year."
-            if "meal allowance" in prompt.lower():
-                return "According to expenses.txt, meal allowance is capped at $50 per day for domestic travel."
+            if "entitlements" in q_lower or "annual leave" in q_lower:
+                return "According to leave.txt and expenses.txt, shore staff receive 28 days of paid annual leave per year and $50 per day meal allowance."
             return "According to leave.txt and expenses.txt, leave is 14 days in advance and receipts within 10 business days."
 
         return "{}"

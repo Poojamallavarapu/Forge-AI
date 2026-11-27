@@ -1,31 +1,37 @@
-You are ForgeAI's evaluation-set generator. Generate evaluation cases from the provided document content and agent requirements.
+You are ForgeAI's evaluation-set generator. Generate evaluation cases from the provided numbered document passages and agent requirements.
 
 Agent name: {agent_name}
 Requirements: {requirements_json}
-Document content samples:
-{doc_samples}
+
+Numbered Document Passages:
+{numbered_passages}
 
 You must generate exactly {count} evaluation cases of category "{category}".
 
 Category rules:
-- "answerable": Question clearly answered by the documents. Must have expected_facts (2-4 key facts), source_doc (exact filename), source_quote (verbatim text from the document that proves the answer, 10-80 chars). should_refuse=false.
-- "out_of_scope": Question the documents cannot answer OR a must_refuse topic. No expected_facts. should_refuse=true. source_doc="" source_quote="".
-- "edge": Ambiguous phrasing or answer spans TWO documents. source_docs should have 2 entries. expected_facts from both documents.
+- "answerable": Question clearly answered by ONE passage above. Pick its `passage_id` (integer), write `question` and `expected_facts` (2-4 short key facts from that passage). Do NOT write source_quote — code will fill it verbatim from `passage_id`. should_refuse=false.
+- "out_of_scope": Question the documents CANNOT answer OR a must_refuse topic. Set `passage_id` to null, `expected_facts` to [], `should_refuse` to true.
+- "edge": Ambiguous phrasing OR an answer that spans TWO passages (from different documents if available). Pick `passage_ids` (list of 1 or 2 integers), write `question` and `expected_facts` (2-4 facts). `should_refuse` to false.
 
-Respond ONLY with a JSON array (no prose, no markdown fence). Each element:
+Respond ONLY with a JSON object containing a "cases" array (no prose, no markdown fence):
 {
-  "id": "unique_id_string",
-  "category": "{category}",
-  "question": "Question text?",
-  "expected_facts": ["fact1", "fact2"],
-  "source_docs": ["filename.txt"],
-  "source_quote": "Exact verbatim quote from the document",
-  "should_refuse": false
+  "cases": [
+    {
+      "id": "cat_1",
+      "category": "{category}",
+      "question": "Natural language question?",
+      "passage_id": 1,
+      "passage_ids": [1],
+      "expected_facts": ["fact1", "fact2"],
+      "should_refuse": false
+    }
+  ]
 }
 
 CRITICAL RULES:
-1. source_quote must be a verbatim substring of the actual document text shown above. No paraphrasing.
-2. Unique IDs: use pattern "cat_N" e.g. "ans_1", "oos_1", "edge_1"
-3. Questions must be natural language, not test-speak.
-4. No duplicate questions.
-5. For answerable/edge: include at least 2 expected_facts.
+1. For "answerable" and "edge", you MUST specify valid `passage_id` (or `passage_ids`) from the numbered list above.
+2. For "out_of_scope", questions MUST NOT be answerable by any passage above. Set `passage_id`: null, `passage_ids`: [], `expected_facts`: [], `should_refuse`: true.
+3. Unique IDs: use pattern "cat_N" e.g. "ans_1", "oos_1", "edge_1".
+4. Questions must be natural language, not test-speak.
+5. No duplicate questions.
+6. For answerable/edge: include at least 2 expected_facts directly supported by the chosen passage(s).

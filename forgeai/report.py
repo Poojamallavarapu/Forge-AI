@@ -132,6 +132,14 @@ def render_report_markdown(
     lines.append(f"- **Total Tokens:** {last_iter.total_tokens} | **Total LLM Latency:** {last_iter.latency_seconds:.1f}s")
     if state.agent_def:
         lines.append(f"- **Attached Tools:** {', '.join(state.agent_def.tools) or 'none'}")
+    if state.eval_set:
+        n_ans = len(state.eval_set.answerable_cases)
+        n_oos = len(state.eval_set.out_of_scope_cases)
+        n_edge = len(state.eval_set.edge_cases)
+        lines.append(
+            f"- **Eval Set Breakdown:** {len(state.eval_set.cases)} total "
+            f"(answerable: {n_ans}, out_of_scope: {n_oos}, edge: {n_edge})"
+        )
     lines.append("")
 
     # Groundability heatmap

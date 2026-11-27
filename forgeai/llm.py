@@ -161,6 +161,7 @@ def _call_ollama(
     system: str | None = None,
     temperature: float = 0.2,
     timeout: float = 90.0,
+    json_schema: dict[str, Any] | None = None,
 ) -> tuple[str, int, int]:
     """
     Call the Ollama /api/generate endpoint.
@@ -180,6 +181,8 @@ def _call_ollama(
             "temperature": temperature,
         },
     }
+    if json_schema is not None:
+        payload["format"] = json_schema
     if system:
         payload["system"] = system
 
@@ -209,6 +212,7 @@ def _call_groq(
     system: str | None = None,
     temperature: float = 0.2,
     timeout: float = 90.0,
+    json_schema: dict[str, Any] | None = None,
 ) -> tuple[str, int, int]:
     """Call Groq chat completion API."""
     import os
@@ -228,13 +232,16 @@ def _call_groq(
     messages.append({"role": "user", "content": prompt})
 
     client = Groq(api_key=api_key, timeout=timeout)
+    create_kwargs: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    if json_schema is not None:
+        create_kwargs["response_format"] = {"type": "json_object"}
     try:
-        resp = client.chat.completions.create(
-            model=model,
-            messages=messages,  # type: ignore[arg-type]
-            max_tokens=max_tokens,
-            temperature=temperature,
-        )
+        resp = client.chat.completions.create(**create_kwargs)
     except Exception as exc:
         raise LLMError(f"Groq error: {exc}") from exc
 
@@ -253,6 +260,7 @@ def _call_gemini(
     system: str | None = None,
     temperature: float = 0.2,
     timeout: float = 90.0,  # noqa: ARG001
+    json_schema: dict[str, Any] | None = None,
 ) -> tuple[str, int, int]:
     """Call Google Gemini API."""
     import os
@@ -267,10 +275,13 @@ def _call_gemini(
         raise LLMError("GEMINI_API_KEY not set")
 
     genai.configure(api_key=api_key)
-    gen_config = genai.types.GenerationConfig(  # type: ignore[attr-defined]
-        max_output_tokens=max_tokens,
-        temperature=temperature,
-    )
+    cfg_kwargs: dict[str, Any] = {
+        "max_output_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    if json_schema is not None:
+        cfg_kwargs["response_mime_type"] = "application/json"
+    gen_config = genai.types.GenerationConfig(**cfg_kwargs)  # type: ignore[attr-defined]
 
     full_prompt = f"{system}\n\n{prompt}" if system else prompt
     gen_model = genai.GenerativeModel(model, generation_config=gen_config)  # type: ignore[attr-defined]
@@ -296,6 +307,7 @@ def call_llm(
     max_tokens: int | None = None,
     provider: Provider | None = None,
     call_logs: list[LLMCallLog] | None = None,
+    json_schema: dict[str, Any] | None = None,
 ) -> str:
     """
     Unified LLM call with retry, timeout, and latency logging.
@@ -332,15 +344,15 @@ def call_llm(
         try:
             if resolved_provider == Provider.OLLAMA:
                 text, ptok, ctok = _call_ollama(
-                    prompt, model, max_tokens, system, temperature, timeout
+                    prompt, model, max_tokens, system, temperature, timeout, json_schema=json_schema
                 )
             elif resolved_provider == Provider.GROQ:
                 text, ptok, ctok = _call_groq(
-                    prompt, model, max_tokens, system, temperature, timeout
+                    prompt, model, max_tokens, system, temperature, timeout, json_schema=json_schema
                 )
             elif resolved_provider == Provider.GEMINI:
                 text, ptok, ctok = _call_gemini(
-                    prompt, model, max_tokens, system, temperature, timeout
+                    prompt, model, max_tokens, system, temperature, timeout, json_schema=json_schema
                 )
             else:
                 raise LLMError(f"Unknown provider: {resolved_provider}")
@@ -486,9 +498,22 @@ def parse_structured(
     Parse an LLM response into a Pydantic model.
 
     Tries JSON parsing + repair, then Pydantic validation.
+    If the model returned a single-element list `[obj]`, unwraps it as a repair.
     Raises LLMJSONError or ValidationError on failure.
     """
     data = parse_json(text, call_logs=call_logs)
+    if isinstance(data, list):
+        if len(data) == 1 and isinstance(data[0], dict):
+            data = data[0]
+            if call_logs:
+                call_logs[-1] = call_logs[-1].model_copy(
+                    update={"repair_attempts": call_logs[-1].repair_attempts + 1}
+                )
+        else:
+            raise LLMJSONError(
+                f"Expected JSON object for {schema.__name__}, got list of length {len(data)}",
+                raw=text,
+            )
     try:
         return schema.model_validate(data)
     except ValidationError as exc:
@@ -522,6 +547,7 @@ def call_llm_structured(
     Raises LLMJSONError if all repair attempts fail.
     """
     max_repair = max_repair_attempts or _get_max_json_repair()
+    json_schema = schema.model_json_schema()
 
     raw = call_llm(
         prompt,
@@ -532,6 +558,7 @@ def call_llm_structured(
         max_tokens=max_tokens,
         provider=provider,
         call_logs=call_logs,
+        json_schema=json_schema,
     )
 
     for attempt in range(max_repair + 1):
@@ -546,7 +573,7 @@ def call_llm_structured(
             logger.warning(
                 "JSON repair attempt %d/%d. Error: %s", attempt + 1, max_repair, exc
             )
-            schema_str = json.dumps(schema.model_json_schema(), indent=2)
+            schema_str = json.dumps(json_schema, indent=2)
             repair_prompt = (
                 f"The following JSON is invalid. Repair it so it matches the schema below.\n"
                 f"Return ONLY valid JSON, no prose.\n\n"
@@ -562,6 +589,7 @@ def call_llm_structured(
                 max_tokens=max_tokens,
                 provider=provider,
                 call_logs=call_logs,
+                json_schema=json_schema,
             )
 
     # Unreachable but satisfies mypy

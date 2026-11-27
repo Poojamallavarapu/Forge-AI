@@ -118,15 +118,72 @@ def clear_retriever_cache() -> None:
 # ─────────────────────────── Tool runner ─────────────────────────────────────
 
 
+def _extract_csv_filters(question: str, csv_path: Path) -> list[dict[str, str]]:
+    """
+    Deterministically extract candidate {column: value} filters from `question`
+    against a CSV file's columns and values (part numbers, SKUs, item names,
+    supplier names, etc.).
+    """
+    import csv as _csv
+
+    if not csv_path.exists() or csv_path.suffix.lower() != ".csv":
+        return []
+
+    q_lower = question.lower()
+    # Regex for part-number / SKU-like tokens in the question
+    code_candidates = set(
+        re.findall(r"\b[A-Za-z0-9]{1,8}(?:[-_][A-Za-z0-9]{1,10})+\b", question)
+    )
+    code_candidates_lower = {c.lower() for c in code_candidates}
+
+    matched_filters: list[dict[str, str]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+
+    with open(csv_path, newline="", encoding="utf-8-sig") as fh:
+        reader = _csv.DictReader(fh)
+        if not reader.fieldnames:
+            return []
+        for row in reader:
+            for col, raw_val in row.items():
+                val = (raw_val or "").strip()
+                if len(val) < 3:
+                    continue
+                val_lower = val.lower()
+                # Match either regex-extracted part/SKU code or direct mention of cell value
+                is_code_match = val_lower in code_candidates_lower
+                is_phrase_match = (
+                    len(val_lower) >= 4
+                    and re.search(rf"(?<!\w){re.escape(val_lower)}(?!\w)", q_lower) is not None
+                )
+                if is_code_match or is_phrase_match:
+                    key = (col, val)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        matched_filters.append({col: val})
+
+    return matched_filters
+
+
+def _resolve_doc_folder(agent_def: AgentDef, base_dir: Path | None = None) -> Path | None:
+    """Resolve agent_def.doc_folder against optional base_dir."""
+    if not agent_def.doc_folder:
+        return None
+    folder = Path(agent_def.doc_folder)
+    if not folder.is_absolute() and base_dir is not None:
+        folder = base_dir / folder
+    return folder if folder.exists() else None
+
+
 def _try_run_tools(
     question: str,
     agent_def: AgentDef,
+    base_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
     """
     Heuristic tool invocation: check if the question text signals any
-    attached tool and run it.
+    attached tool and run it. Never calls a tool not in agent_def.tools.
 
-    Returns list of {tool_name, result_text} dicts to append to context.
+    Returns list of {tool, result, ...} dicts to append to context.
     """
     from forgeai.tools.registry import call_tool
 
@@ -151,6 +208,36 @@ def _try_run_tools(
                         tool_results.append({"tool": "calculator", "expression": expr, "result": result})
                     except (ValueError, KeyError):
                         pass  # not a valid expression, skip
+
+            elif tool_name == "csv_lookup":
+                doc_folder = _resolve_doc_folder(agent_def, base_dir=base_dir)
+                if doc_folder is not None:
+                    for csv_path in sorted(doc_folder.glob("*.csv")):
+                        filters_list = _extract_csv_filters(question, csv_path)
+                        collected_rows: list[dict[str, str]] = []
+                        seen_rows: set[tuple[tuple[str, str], ...]] = set()
+                        for flt in filters_list[:5]:
+                            rows = call_tool(
+                                "csv_lookup",
+                                filepath=str(csv_path),
+                                filters=flt,
+                                max_rows=10,
+                            )
+                            for r in rows:
+                                sig = tuple(sorted(r.items()))
+                                if sig not in seen_rows:
+                                    seen_rows.add(sig)
+                                    collected_rows.append(r)
+                        if collected_rows:
+                            tool_results.append(
+                                {
+                                    "tool": "csv_lookup",
+                                    "source_tag": "[tool:csv_lookup]",
+                                    "csv_file": csv_path.name,
+                                    "filters": filters_list[:5],
+                                    "result": json.dumps(collected_rows),
+                                }
+                            )
 
         except Exception as exc:
             logger.warning("Tool %s failed: %s", tool_name, exc)
@@ -179,8 +266,9 @@ def _build_context(
         parts.append("=== Tool Results ===")
         for tr in tool_results:
             tool_name = tr.get("tool", "unknown")
+            tag = tr.get("source_tag") or f"[tool:{tool_name}]"
             result = tr.get("result", "")
-            parts.append(f"[{tool_name}] {result}")
+            parts.append(f"{tag} {result}")
 
     return "\n\n".join(parts)
 
@@ -272,7 +360,7 @@ def run_agent(
     retrieved = retriever.retrieve(question, top_k=cfg.top_k, mode=cfg.mode)
 
     # 3. Try tools
-    tool_results = _try_run_tools(question, agent_def)
+    tool_results = _try_run_tools(question, agent_def, base_dir=base_dir)
 
     # 4. Build context
     context = _build_context(retrieved, tool_results)
@@ -303,15 +391,24 @@ def run_agent(
     answer = answer.strip()
     refused = _is_refusal(answer, contract.refusal_phrase)
 
-    available_sources = list({r.chunk.source_doc for r in retrieved})
+    retrieved_chunks = [r.chunk.text for r in retrieved]
+    retrieved_sources = [r.chunk.source_doc for r in retrieved]
+    for tr in tool_results:
+        tag = tr.get("source_tag") or f"[tool:{tr.get('tool', 'unknown')}]"
+        retrieved_chunks.append(f"{tag} {tr.get('result', '')}")
+        if tr.get("csv_file"):
+            retrieved_sources.append(str(tr["csv_file"]))
+        retrieved_sources.append(tag)
+
+    available_sources = list(dict.fromkeys(retrieved_sources))
     citations = _extract_citations(answer, available_sources)
 
     return AgentResponse(
         question=question,
         answer=answer,
         sources=citations,
-        retrieved_chunks=[r.chunk.text for r in retrieved],
-        retrieved_sources=[r.chunk.source_doc for r in retrieved],
+        retrieved_chunks=retrieved_chunks,
+        retrieved_sources=retrieved_sources,
         tool_calls=tool_results,
         refused=refused,
         answer_tokens_estimate=len(answer.split()),
