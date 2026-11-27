@@ -1,0 +1,48 @@
+{
+  "topics": [
+    {
+      "topic": "annual leave",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "Full-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month. Up to 5 unused annual leave days may be carried over into the first quarter of the following year (until March 31). Requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval.",
+      "unsupported": false
+    },
+    {
+      "topic": "sick leave",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "Shore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work.",
+      "unsupported": false
+    },
+    {
+      "topic": "code of conduct",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "## Shore Staff Code of Conduct\n\n### 1. Workplace Respect and Anti-Harassment\nAll shore staff must treat colleagues, contractors, and maritime crew with dignity and respect. Harassment, bullying, or discrimination of any kind is strictly prohibited and may result in disciplinary action up to termination.",
+      "unsupported": false
+    },
+    {
+      "topic": "travel and expense reimbursement",
+      "status": "green",
+      "best_chunk_score": 0.03252247488101534,
+      "evidence_snippet": "Domestic flights under 4 hours must be booked in Economy Class. International flights over 6 hours may be booked in Premium Economy with prior VP approval. Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.",
+      "unsupported": false
+    },
+    {
+      "topic": "corporate wellness reimbursement",
+      "status": "red",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "a supplier or competitor to Compliance within 10 business days. Gifts or hospitality valued above $75 USD from any vendor must be declined or surrendered to the Corporate Secretary.\n\n### 3. Confidenti",
+      "unsupported": true
+    }
+  ],
+  "red_topics": [
+    "corporate wellness reimbursement"
+  ],
+  "summary": {
+    "total": 5,
+    "green": 4,
+    "yellow": 0,
+    "red": 1
+  }
+}

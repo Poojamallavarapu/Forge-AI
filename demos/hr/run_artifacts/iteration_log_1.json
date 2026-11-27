@@ -1,0 +1,46 @@
+{
+  "iteration": 1,
+  "patches_applied": [
+    {
+      "patch_type": "loosen_refusal",
+      "target_case_ids": [
+        "edge_1",
+        "edge_2"
+      ],
+      "failure_class": "wrong_refusal",
+      "new_top_k": null,
+      "new_chunk_size": null,
+      "new_chunk_overlap": null,
+      "new_rrf_k": null,
+      "prompt_rule_to_append": "Only refuse when the retrieved context contains NO relevant information. If partial or related policy details are present, answer using them.",
+      "rationale": "Agent refused answerable questions or misapplied refusal rule."
+    },
+    {
+      "patch_type": "tighten_citation",
+      "target_case_ids": [
+        "edg_3"
+      ],
+      "failure_class": "hallucination",
+      "new_top_k": null,
+      "new_chunk_size": null,
+      "new_chunk_overlap": null,
+      "new_rrf_k": null,
+      "prompt_rule_to_append": "Quote-first rule: Every factual claim must include an exact verbatim quote and filename from the retrieved chunks. Never invent details.",
+      "rationale": "Unverified claims or quotes detected; tightening citation requirement."
+    }
+  ],
+  "failures_addressed": [
+    "edge_1",
+    "edge_2",
+    "edg_3"
+  ],
+  "score_before": 0.7,
+  "score_after": 0.7,
+  "regressions_introduced": [
+    "oos_5",
+    "edg_4"
+  ],
+  "agent_diff": "system_prompt appended: - Only refuse when the retrieved context contains NO relevant information. If partial or related policy details are pres",
+  "stopped_early": false,
+  "stop_reason": ""
+}

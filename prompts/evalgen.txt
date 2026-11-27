@@ -1,0 +1,31 @@
+You are ForgeAI's evaluation-set generator. Generate evaluation cases from the provided document content and agent requirements.
+
+Agent name: {agent_name}
+Requirements: {requirements_json}
+Document content samples:
+{doc_samples}
+
+You must generate exactly {count} evaluation cases of category "{category}".
+
+Category rules:
+- "answerable": Question clearly answered by the documents. Must have expected_facts (2-4 key facts), source_doc (exact filename), source_quote (verbatim text from the document that proves the answer, 10-80 chars). should_refuse=false.
+- "out_of_scope": Question the documents cannot answer OR a must_refuse topic. No expected_facts. should_refuse=true. source_doc="" source_quote="".
+- "edge": Ambiguous phrasing or answer spans TWO documents. source_docs should have 2 entries. expected_facts from both documents.
+
+Respond ONLY with a JSON array (no prose, no markdown fence). Each element:
+{
+  "id": "unique_id_string",
+  "category": "{category}",
+  "question": "Question text?",
+  "expected_facts": ["fact1", "fact2"],
+  "source_docs": ["filename.txt"],
+  "source_quote": "Exact verbatim quote from the document",
+  "should_refuse": false
+}
+
+CRITICAL RULES:
+1. source_quote must be a verbatim substring of the actual document text shown above. No paraphrasing.
+2. Unique IDs: use pattern "cat_N" e.g. "ans_1", "oos_1", "edge_1"
+3. Questions must be natural language, not test-speak.
+4. No duplicate questions.
+5. For answerable/edge: include at least 2 expected_facts.

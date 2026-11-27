@@ -1,0 +1,39 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python / caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Databases & indexes
+*.db
+*.sqlite
+*.sqlite3
+*.faiss
+*.pkl
+
+# Runtime artifacts & temp files
+runs/*/tmp/
+runs/*/
+!demos/**/run_artifacts/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

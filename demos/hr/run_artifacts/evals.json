@@ -1,0 +1,120 @@
+{
+  "agent_name": "HRPolicyAgent",
+  "cases": [
+    {
+      "id": "oos_1",
+      "category": "out_of_scope",
+      "question": "Can I negotiate my salary with the HR department?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "oos_2",
+      "category": "out_of_scope",
+      "question": "What is the process for requesting corporate wellness reimbursement?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "oos_3",
+      "category": "out_of_scope",
+      "question": "Are there any specific restrictions for travel to Tier-2 cities?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "oos_4",
+      "category": "out_of_scope",
+      "question": "How are shore staff performance evaluations conducted?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "oos_5",
+      "category": "out_of_scope",
+      "question": "Is there a specific deadline for submitting annual leave requests?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "oos_6",
+      "category": "out_of_scope",
+      "question": "Can I use my personal cloud drive to store company documents?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "edge_1",
+      "category": "edge",
+      "question": "What are the rules for requesting annual leave and sick leave?",
+      "expected_facts": [
+        "Full-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month.",
+        "Shore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work."
+      ],
+      "source_docs": [
+        "leave_policy.md",
+        "leave_policy.md"
+      ],
+      "source_quote": "Requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval.",
+      "should_refuse": false
+    },
+    {
+      "id": "edge_2",
+      "category": "edge",
+      "question": "How are travel expenses for Tier-1 cities and Tier-2 cities different?",
+      "expected_facts": [
+        "Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.",
+        "The document does not mention any specific restrictions or guidelines for travel to Tier-2 cities beyond the general travel and expense policy."
+      ],
+      "source_docs": [
+        "travel_expenses.md",
+        "travel_expenses.md"
+      ],
+      "source_quote": "Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_3",
+      "category": "edge",
+      "question": "How do I request annual leave and what are the rules for sick leave?",
+      "expected_facts": [
+        "Full-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month.",
+        "Shore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work."
+      ],
+      "source_docs": [
+        "leave_policy.md",
+        "code_of_conduct.md"
+      ],
+      "source_quote": "up to 5 unused annual leave days may be carried over into the first quarter of the following year (until March 31).",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_4",
+      "category": "edge",
+      "question": "What are the rules for requesting travel and expense reimbursement?",
+      "expected_facts": [
+        "Domestic flights under 4 hours must be booked in Economy Class. International flights over 6 hours may be booked in Premium Economy with prior VP approval.",
+        "Daily meal reimbursement is capped at $65 USD per day during business travel (alcohol excluded). Itemized receipts must be submitted through the Expense Portal within 15 business days of trip completion; claims submitted after 30 days will not be reimbursed."
+      ],
+      "source_docs": [
+        "travel_expenses.md",
+        "leave_policy.md"
+      ],
+      "source_quote": "Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.",
+      "should_refuse": false
+    }
+  ],
+  "generated_at": "2026-11-27T10:50:59.876544"
+}

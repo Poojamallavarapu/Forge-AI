@@ -1,0 +1,64 @@
+# ForgeAI Configuration
+# All secrets must be in .env — never here.
+
+llm:
+  provider: ollama           # ollama | groq | gemini
+  base_url: "${OLLAMA_BASE_URL}"   # read from env; default http://127.0.0.1:11500
+  keep_alive: "10m"          # keep model hot between calls
+
+  models:
+    agent: "qwen2.5:7b"
+    judge: "llama3.1:8b"
+    eval_gen: "qwen2.5:7b"
+    embeddings: "nomic-embed-text"
+    spare_judge: "mistral:latest"
+
+  # Token caps per call type
+  token_caps:
+    agent_answer: 150
+    judge_verdict: 120
+    intake_questions: 400
+    generator_draft: 800
+    eval_gen: 600
+    critic: 400
+    report: 1200
+
+  timeouts:
+    default_seconds: 240
+    embed_seconds: 60
+
+  retries:
+    max_json_repair: 2
+    max_llm_retries: 3
+
+retrieval:
+  chunk_size: 512
+  chunk_overlap: 64
+  top_k: 6
+  rrf_k: 60                  # Reciprocal Rank Fusion k constant
+  min_score_threshold: 0.0
+
+eval:
+  target_cases: 24
+  answerable_count: 12
+  out_of_scope_count: 6
+  edge_count: 6
+  pass_score: 0.75           # fraction of cases that must pass
+  min_improvement_delta: 0.05
+
+pipeline:
+  max_iterations: 3
+  max_tokens_budget: 50000   # total tokens across all LLM calls
+  max_time_budget_seconds: 1800  # 30 min hard stop
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  bearer_token: "${FORGEAI_API_TOKEN}"
+
+db:
+  url: "${DATABASE_URL}"     # e.g. sqlite:///./forgeai.db
+
+logging:
+  level: "INFO"
+  log_llm_calls: true

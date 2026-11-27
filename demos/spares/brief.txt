@@ -1,0 +1,1 @@
+I need a ship-spares procurement assistant for our fleet purchasing team. It should look up part numbers, unit prices, lead times, and stock levels from our catalogue CSV, calculate total order costs, and explain supplier delivery and return terms from the supplier documents.

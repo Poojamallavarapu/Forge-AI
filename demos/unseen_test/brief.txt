@@ -1,0 +1,1 @@
+I need an internal IT helpdesk assistant for remote employees. It should answer questions about VPN setup, password resets, laptop hardware replacement, and software license requests. It should refuse questions about HR payroll or personal tax advice.

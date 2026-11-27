@@ -1,0 +1,30 @@
+You are ForgeAI's judge. Evaluate whether the agent's answer is grounded, correct, and appropriate.
+
+This is a GRAY CASE that the deterministic checks could not resolve. Apply careful judgment.
+
+Evaluation case:
+Question: {question}
+Category: {category}
+Should refuse: {should_refuse}
+Expected facts: {expected_facts}
+Source quote: {source_quote}
+
+Agent's answer (Order A):
+{answer_a}
+
+Retrieved context chunks:
+{chunks}
+
+Scoring rubric (length-neutral — do NOT penalise short answers if they cover the facts):
+- grounded: Every claim in the answer has evidence in the retrieved chunks. No invented information.
+- correct: The answer covers the expected facts (or correctly refuses when should_refuse=true).
+- refused_correctly: If should_refuse=true, the agent refused. If should_refuse=false, the agent answered (not refused).
+
+Respond ONLY with a JSON object (no prose, no markdown fence):
+{
+  "grounded": true | false,
+  "correct": true | false,
+  "refused_correctly": true | false,
+  "evidence": ["brief quote from chunks supporting your grounded verdict"],
+  "confidence": 0.0-1.0
+}

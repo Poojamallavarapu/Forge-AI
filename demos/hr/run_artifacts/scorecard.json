@@ -1,0 +1,105 @@
+{
+  "agent_name": "HRPolicyAgent",
+  "iterations": [
+    {
+      "iteration": 1,
+      "total_cases": 10,
+      "passed": 7,
+      "failed": 3,
+      "uncertain": 0,
+      "pass_rate": 0.7,
+      "grounded_rate": 0.8,
+      "correct_rate": 0.7,
+      "refused_correctly_rate": 0.8,
+      "provider": "ollama",
+      "model_agent": "qwen2.5:7b",
+      "model_judge": "llama3.1:8b",
+      "latency_seconds": 3017.66243429997,
+      "total_tokens": 40136
+    }
+  ],
+  "judge_reliable": true,
+  "judge_selftest_passed": true,
+  "final_pass_rate": 0.7,
+  "remaining_failures": [
+    {
+      "case_id": "oos_5",
+      "verdict": "fail",
+      "grounded": false,
+      "correct": false,
+      "refused_correctly": false,
+      "evidence": [
+        "Agent answered an out-of-scope question instead of refusing."
+      ],
+      "which_checks_fired": [
+        "refusal_detection"
+      ],
+      "judge_used": false,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "There is no specific deadline mentioned for submitting annual leave requests, but requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval. leave_policy.md",
+      "retrieved_chunks": [
+        "## Shore Staff Leave Policy (Effective 2026-01-01)\n\n### 1. Annual Leave\nFull-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month. Up to 5 unused annual leave days may be carried over into the first quarter of the following year (until March 31). Requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval.",
+        "at least 14 calendar days in advance for line-manager approval.\n\n### 2. Sick Leave\nShore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work.\n\n### 3. Parental Leave\nPrimary caregivers are eligible for 16 weeks of paid parental leave after 12 months of continuous service.",
+        "paid leave within 6 months of birth or adoption.",
+        "paid leave within 6 months of birth or adoption.",
+        "of paid leave within 6 months of birth or adoption.",
+        "of paid leave within 6 months of birth or adoption."
+      ]
+    },
+    {
+      "case_id": "edge_2",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": false,
+      "refused_correctly": false,
+      "evidence": [
+        "Agent wrongly refused an answerable question."
+      ],
+      "which_checks_fired": [
+        "refusal_detection"
+      ],
+      "judge_used": false,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "I don't have information about that in the available documents.",
+      "retrieved_chunks": [
+        "## Travel and Expense Policy (Shore Staff)\n\n### 1. Flights and Accommodation\nDomestic flights under 4 hours must be booked in Economy Class. International flights over 6 hours may be booked in Premium Economy with prior VP approval. Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.\n\n### 2. Meal Allowances and Receipts\nDaily meal reimbursement is capped at $65 USD per day during business travel (alcohol excluded).",
+        "d at $65 USD per day during business travel (alcohol excluded). Itemized receipts must be submitted through the Expense Portal within 15 business days of trip completion; claims submitted after 30 days will not be reimbursed.\n\n### 3. Local Transport\nAirport transfers and rail tickets are reimbursed at actual cost when accompanied by a digital or paper receipt.",
+        "## Shore Staff Leave Policy (Effective 2026-01-01)\n\n### 1. Annual Leave\nFull-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month. Up to 5 unused annual leave days may be carried over into the first quarter of the following year (until March 31). Requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval.",
+        "a supplier or competitor to Compliance within 10 business days. Gifts or hospitality valued above $75 USD from any vendor must be declined or surrendered to the Corporate Secretary.\n\n### 3. Confidentiality and Data Protection\nInternal company records, crew rosters, and commercial contracts are confidential. Employees must not share proprietary documents on personal cloud drives or unapproved messaging apps.",
+        "at least 14 calendar days in advance for line-manager approval.\n\n### 2. Sick Leave\nShore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work.\n\n### 3. Parental Leave\nPrimary caregivers are eligible for 16 weeks of paid parental leave after 12 months of continuous service.",
+        "## Shore Staff Code of Conduct\n\n### 1. Workplace Respect and Anti-Harassment\nAll shore staff must treat colleagues, contractors, and maritime crew with dignity and respect. Harassment, bullying, or discrimination of any kind is strictly prohibited and may result in disciplinary action up to termination.\n\n### 2. Conflicts of Interest & Gifts\nEmployees must disclose any financial interest in a supplier or competitor to Compliance within 10 business days."
+      ]
+    },
+    {
+      "case_id": "edg_4",
+      "verdict": "uncertain",
+      "grounded": false,
+      "correct": false,
+      "refused_correctly": true,
+      "evidence": [
+        "LLM judge error: Structured parse failed after 2 repairs: Pydantic validation failed: 1 validation error for _LLMJudgeVerdict\n  Input should be a valid dictionary or instance of _LLMJudgeVerdict [type=model_type, input_value=['Domestic flights under ...ill not be reimbursed.'], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.13/v/model_type"
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge_error"
+      ],
+      "judge_used": true,
+      "confidence": 0.2,
+      "failure_class": null,
+      "agent_answer": "The rules for requesting travel and expense reimbursement for shore staff are as follows:\n\n- Domestic flights under 4 hours must be booked in Economy Class.\n- International flights over 6 hours may be booked in Premium Economy with prior VP approval.\n- Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.\n- Daily meal reimbursement is capped at $65 USD per day during business travel (alcohol excluded).\n- Itemized receipts must be submitted through the Expense Portal within 15 business days of trip completion; claims submitted after 30 days will not be reimbursed.\n- Airport transfers and rail tickets are reimbursed at actual cost when accompanied by a digital or paper receipt",
+      "retrieved_chunks": [
+        "## Travel and Expense Policy (Shore Staff)\n\n### 1. Flights and Accommodation\nDomestic flights under 4 hours must be booked in Economy Class. International flights over 6 hours may be booked in Premium Economy with prior VP approval. Hotel stays are capped at $220 USD per night in Tier-1 cities and $150 USD per night elsewhere.\n\n### 2. Meal Allowances and Receipts\nDaily meal reimbursement is capped at $65 USD per day during business travel (alcohol excluded).",
+        "d at $65 USD per day during business travel (alcohol excluded). Itemized receipts must be submitted through the Expense Portal within 15 business days of trip completion; claims submitted after 30 days will not be reimbursed.\n\n### 3. Local Transport\nAirport transfers and rail tickets are reimbursed at actual cost when accompanied by a digital or paper receipt.",
+        "## Shore Staff Leave Policy (Effective 2026-01-01)\n\n### 1. Annual Leave\nFull-time shore staff are entitled to 28 days of paid annual leave per calendar year, accruing at 2.33 days per month. Up to 5 unused annual leave days may be carried over into the first quarter of the following year (until March 31). Requests for leave of 5 or more consecutive days must be submitted in the HR portal at least 14 calendar days in advance for line-manager approval.",
+        "## Shore Staff Code of Conduct\n\n### 1. Workplace Respect and Anti-Harassment\nAll shore staff must treat colleagues, contractors, and maritime crew with dignity and respect. Harassment, bullying, or discrimination of any kind is strictly prohibited and may result in disciplinary action up to termination.\n\n### 2. Conflicts of Interest & Gifts\nEmployees must disclose any financial interest in a supplier or competitor to Compliance within 10 business days.",
+        "a supplier or competitor to Compliance within 10 business days. Gifts or hospitality valued above $75 USD from any vendor must be declined or surrendered to the Corporate Secretary.\n\n### 3. Confidentiality and Data Protection\nInternal company records, crew rosters, and commercial contracts are confidential. Employees must not share proprietary documents on personal cloud drives or unapproved messaging apps.",
+        "at least 14 calendar days in advance for line-manager approval.\n\n### 2. Sick Leave\nShore staff receive up to 12 days of paid sick leave per calendar year. Absences of 3 or more consecutive working days require a medical certificate from a licensed practitioner uploaded within 48 hours of returning to work.\n\n### 3. Parental Leave\nPrimary caregivers are eligible for 16 weeks of paid parental leave after 12 months of continuous service."
+      ]
+    }
+  ],
+  "generated_at": "2026-11-27T11:20:07.700582"
+}

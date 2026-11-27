@@ -1,0 +1,627 @@
+"""
+forgeai/llm.py
+──────────────
+Single-file LLM provider abstraction.
+
+Responsibilities
+----------------
+1. Provider switch: ollama | groq | gemini (read from config.yaml / env).
+2. Uniform call interface: `call_llm(prompt, model, call_type, …) -> str`.
+3. JSON repair and retry (up to `max_json_repair` attempts).
+4. Per-call latency + token logging → LLMCallLog appended to a run log.
+5. Schema-validated structured output via Pydantic (parse_structured).
+
+Failure modes
+-------------
+- Provider unreachable → raises LLMError with provider info.
+- JSON parse failure after all retries → raises LLMJSONError with raw text.
+- Timeout → raises LLMTimeoutError.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from typing import Any, TypeVar
+
+import httpx
+import yaml
+from pydantic import BaseModel, ValidationError
+
+from forgeai.schemas import LLMCallLog, Provider
+
+logger = logging.getLogger(__name__)
+
+T = TypeVar("T", bound=BaseModel)
+
+
+# ─────────────────────────── Custom exceptions ───────────────────────────────
+
+
+class LLMError(Exception):
+    """Base class for LLM-layer errors."""
+
+
+class LLMTimeoutError(LLMError):
+    """LLM call timed out."""
+
+
+class LLMJSONError(LLMError):
+    """JSON could not be parsed/repaired after all retries."""
+
+    def __init__(self, msg: str, raw: str = "") -> None:
+        super().__init__(msg)
+        self.raw = raw
+
+
+# ─────────────────────────── Config loader ───────────────────────────────────
+
+
+def _load_config() -> dict[str, Any]:
+    """Load config.yaml, expanding env-var references like ${VAR}."""
+    import os
+
+    try:
+        with open("config.yaml", encoding="utf-8") as fh:
+            raw = fh.read()
+    except FileNotFoundError:
+        # Fallback for tests that run from a different cwd
+        import pathlib
+
+        root = pathlib.Path(__file__).parent.parent
+        with open(root / "config.yaml", encoding="utf-8") as fh:
+            raw = fh.read()
+
+    # Expand ${VAR} references
+    def _expand(match: re.Match[str]) -> str:
+        return os.environ.get(match.group(1), match.group(0))
+
+    raw = re.sub(r"\$\{(\w+)\}", _expand, raw)
+    return yaml.safe_load(raw)  # type: ignore[no-any-return]
+
+
+_CONFIG: dict[str, Any] | None = None
+
+
+def get_config() -> dict[str, Any]:
+    """Return the cached config dict."""
+    global _CONFIG
+    if _CONFIG is None:
+        _CONFIG = _load_config()
+    return _CONFIG
+
+
+def reset_config() -> None:
+    """Reset cached config (useful in tests)."""
+    global _CONFIG
+    _CONFIG = None
+
+
+# ─────────────────────────── Provider helpers ────────────────────────────────
+
+
+def _get_provider() -> Provider:
+    import os
+
+    cfg = get_config()
+    raw = os.environ.get("LLM_PROVIDER", cfg.get("llm", {}).get("provider", "ollama"))
+    return Provider(raw)
+
+
+def _get_base_url() -> str:
+    import os
+
+    cfg = get_config()
+    val = os.environ.get(
+        "OLLAMA_BASE_URL",
+        cfg.get("llm", {}).get("base_url", "http://127.0.0.1:11500"),
+    )
+    if not val or val.startswith("${"):
+        return "http://127.0.0.1:11500"
+    return val
+
+
+def _get_keep_alive() -> str:
+    return get_config().get("llm", {}).get("keep_alive", "10m")
+
+
+def _get_timeout(call_type: str = "default") -> float:
+    cfg = get_config()
+    timeouts = cfg.get("llm", {}).get("timeouts", {})
+    if call_type == "embed":
+        return float(timeouts.get("embed_seconds", 30))
+    return float(timeouts.get("default_seconds", 90))
+
+
+def _get_max_retries() -> int:
+    cfg = get_config()
+    return int(cfg.get("llm", {}).get("retries", {}).get("max_llm_retries", 3))
+
+
+def _get_max_json_repair() -> int:
+    cfg = get_config()
+    return int(cfg.get("llm", {}).get("retries", {}).get("max_json_repair", 2))
+
+
+def _get_token_cap(call_type: str) -> int:
+    cfg = get_config()
+    caps = cfg.get("llm", {}).get("token_caps", {})
+    return int(caps.get(call_type, 512))
+
+
+# ─────────────────────────── Ollama backend ──────────────────────────────────
+
+
+def _call_ollama(
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    system: str | None = None,
+    temperature: float = 0.2,
+    timeout: float = 90.0,
+) -> tuple[str, int, int]:
+    """
+    Call the Ollama /api/generate endpoint.
+
+    Returns (text, prompt_tokens, completion_tokens).
+    Raises LLMTimeoutError or LLMError on failure.
+    """
+    base_url = _get_base_url().rstrip("/")
+    url = f"{base_url}/api/generate"
+    payload: dict[str, Any] = {
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+        "keep_alive": _get_keep_alive(),
+        "options": {
+            "num_predict": max_tokens,
+            "temperature": temperature,
+        },
+    }
+    if system:
+        payload["system"] = system
+
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.post(url, json=payload)
+            resp.raise_for_status()
+    except httpx.TimeoutException as exc:
+        raise LLMTimeoutError(f"Ollama timed out after {timeout}s") from exc
+    except httpx.HTTPError as exc:
+        raise LLMError(f"Ollama HTTP error: {exc}") from exc
+
+    data = resp.json()
+    text: str = data.get("response", "")
+    prompt_tokens: int = data.get("prompt_eval_count", 0)
+    completion_tokens: int = data.get("eval_count", 0)
+    return text, prompt_tokens, completion_tokens
+
+
+# ─────────────────────────── Groq backend ────────────────────────────────────
+
+
+def _call_groq(
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    system: str | None = None,
+    temperature: float = 0.2,
+    timeout: float = 90.0,
+) -> tuple[str, int, int]:
+    """Call Groq chat completion API."""
+    import os
+
+    try:
+        from groq import Groq  # type: ignore[import-untyped]
+    except ImportError as exc:
+        raise LLMError("groq package not installed") from exc
+
+    api_key = os.environ.get("GROQ_API_KEY", "")
+    if not api_key:
+        raise LLMError("GROQ_API_KEY not set")
+
+    messages: list[dict[str, str]] = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+
+    client = Groq(api_key=api_key, timeout=timeout)
+    try:
+        resp = client.chat.completions.create(
+            model=model,
+            messages=messages,  # type: ignore[arg-type]
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+    except Exception as exc:
+        raise LLMError(f"Groq error: {exc}") from exc
+
+    text = resp.choices[0].message.content or ""
+    usage = resp.usage
+    return text, usage.prompt_tokens if usage else 0, usage.completion_tokens if usage else 0
+
+
+# ─────────────────────────── Gemini backend ──────────────────────────────────
+
+
+def _call_gemini(
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    system: str | None = None,
+    temperature: float = 0.2,
+    timeout: float = 90.0,  # noqa: ARG001
+) -> tuple[str, int, int]:
+    """Call Google Gemini API."""
+    import os
+
+    try:
+        import google.generativeai as genai  # type: ignore[import-untyped]
+    except ImportError as exc:
+        raise LLMError("google-generativeai package not installed") from exc
+
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if not api_key:
+        raise LLMError("GEMINI_API_KEY not set")
+
+    genai.configure(api_key=api_key)
+    gen_config = genai.types.GenerationConfig(  # type: ignore[attr-defined]
+        max_output_tokens=max_tokens,
+        temperature=temperature,
+    )
+
+    full_prompt = f"{system}\n\n{prompt}" if system else prompt
+    gen_model = genai.GenerativeModel(model, generation_config=gen_config)  # type: ignore[attr-defined]
+    try:
+        resp = gen_model.generate_content(full_prompt)
+    except Exception as exc:
+        raise LLMError(f"Gemini error: {exc}") from exc
+
+    text = resp.text or ""
+    # Gemini doesn't always expose token counts in basic API
+    return text, 0, 0
+
+
+# ─────────────────────────── Core call_llm ───────────────────────────────────
+
+
+def call_llm(
+    prompt: str,
+    model: str,
+    call_type: str = "default",
+    system: str | None = None,
+    temperature: float = 0.2,
+    max_tokens: int | None = None,
+    provider: Provider | None = None,
+    call_logs: list[LLMCallLog] | None = None,
+) -> str:
+    """
+    Unified LLM call with retry, timeout, and latency logging.
+
+    Parameters
+    ----------
+    prompt      : user-side prompt text
+    model       : model name (e.g. "qwen2.5:7b")
+    call_type   : used to look up token cap from config (e.g. "agent_answer")
+    system      : optional system prompt
+    temperature : sampling temperature
+    max_tokens  : override token cap; if None, uses config cap for call_type
+    provider    : override provider; if None, reads from config/env
+    call_logs   : if provided, append an LLMCallLog record
+
+    Returns
+    -------
+    str : raw text from the LLM
+
+    Raises
+    ------
+    LLMError / LLMTimeoutError on unrecoverable failure after retries.
+    """
+    if max_tokens is None:
+        max_tokens = _get_token_cap(call_type)
+
+    resolved_provider = provider or _get_provider()
+    timeout = _get_timeout(call_type)
+    max_retries = _get_max_retries()
+
+    last_exc: Exception | None = None
+    for attempt in range(1, max_retries + 1):
+        t0 = time.perf_counter()
+        try:
+            if resolved_provider == Provider.OLLAMA:
+                text, ptok, ctok = _call_ollama(
+                    prompt, model, max_tokens, system, temperature, timeout
+                )
+            elif resolved_provider == Provider.GROQ:
+                text, ptok, ctok = _call_groq(
+                    prompt, model, max_tokens, system, temperature, timeout
+                )
+            elif resolved_provider == Provider.GEMINI:
+                text, ptok, ctok = _call_gemini(
+                    prompt, model, max_tokens, system, temperature, timeout
+                )
+            else:
+                raise LLMError(f"Unknown provider: {resolved_provider}")
+
+            latency_ms = (time.perf_counter() - t0) * 1000
+            logger.debug(
+                "LLM call ok provider=%s model=%s call_type=%s ptok=%d ctok=%d lat=%.0fms",
+                resolved_provider,
+                model,
+                call_type,
+                ptok,
+                ctok,
+                latency_ms,
+            )
+
+            if call_logs is not None:
+                call_logs.append(
+                    LLMCallLog(
+                        provider=resolved_provider.value,
+                        model=model,
+                        prompt_tokens=ptok,
+                        completion_tokens=ctok,
+                        latency_ms=latency_ms,
+                        call_type=call_type,
+                        success=True,
+                    )
+                )
+            return text
+
+        except LLMTimeoutError:
+            raise  # don't retry timeouts
+        except LLMError as exc:
+            last_exc = exc
+            logger.warning("LLM attempt %d/%d failed: %s", attempt, max_retries, exc)
+            if attempt < max_retries:
+                time.sleep(1.5 * attempt)
+
+    if call_logs is not None:
+        call_logs.append(
+            LLMCallLog(
+                provider=resolved_provider.value,
+                model=model,
+                call_type=call_type,
+                success=False,
+            )
+        )
+    raise LLMError(f"All {max_retries} LLM attempts failed") from last_exc
+
+
+# ─────────────────────────── JSON utilities ──────────────────────────────────
+
+
+def _extract_json_block(text: str) -> str:
+    """
+    Extract the first JSON object or array from text, tolerating markdown
+    code fences and surrounding prose.
+    """
+    # Remove markdown fences
+    text = re.sub(r"```(?:json)?\s*", "", text).strip()
+
+    # Try to find {...} or [...] — whichever starts earliest in text
+    candidates: list[tuple[int, str, str]] = []
+    for start_char, end_char in [("{", "}"), ("[", "]")]:
+        idx = text.find(start_char)
+        if idx != -1:
+            candidates.append((idx, start_char, end_char))
+    candidates.sort(key=lambda x: x[0])
+
+    for start, start_char, end_char in candidates:
+        depth = 0
+        in_string = False
+        escape_next = False
+        for i, ch in enumerate(text[start:], start=start):
+            if escape_next:
+                escape_next = False
+                continue
+            if ch == "\\" and in_string:
+                escape_next = True
+                continue
+            if ch == '"' and not escape_next:
+                in_string = not in_string
+            if not in_string:
+                if ch == start_char:
+                    depth += 1
+                elif ch == end_char:
+                    depth -= 1
+                    if depth == 0:
+                        return text[start : i + 1]
+    return text
+
+
+def _repair_json(raw: str) -> str:
+    """
+    Attempt lightweight JSON repairs:
+    - trailing commas before ] or }
+    - single-quoted strings → double-quoted
+    - True/False/None → JSON equivalents
+    """
+    text = raw.strip()
+    text = re.sub(r",\s*([}\]])", r"\1", text)             # trailing commas
+    text = re.sub(r"(?<![\\])\'", '"', text)               # single → double quotes
+    text = re.sub(r"\bTrue\b", "true", text)
+    text = re.sub(r"\bFalse\b", "false", text)
+    text = re.sub(r"\bNone\b", "null", text)
+    return text
+
+
+def parse_json(
+    text: str,
+    call_logs: list[LLMCallLog] | None = None,
+) -> Any:
+    """
+    Parse JSON from an LLM response, with repair retries.
+
+    Raises LLMJSONError if parsing still fails after repairs.
+    """
+    extracted = _extract_json_block(text)
+    try:
+        return json.loads(extracted)
+    except json.JSONDecodeError:
+        pass
+
+    repaired = _repair_json(extracted)
+    try:
+        result = json.loads(repaired)
+        if call_logs:
+            # patch the last log to show repair happened
+            if call_logs:
+                call_logs[-1] = call_logs[-1].model_copy(update={"repair_attempts": 1})
+        return result
+    except json.JSONDecodeError as exc:
+        raise LLMJSONError(
+            f"JSON parse failed after repair: {exc}", raw=text
+        ) from exc
+
+
+def parse_structured(
+    text: str,
+    schema: type[T],
+    call_logs: list[LLMCallLog] | None = None,
+) -> T:
+    """
+    Parse an LLM response into a Pydantic model.
+
+    Tries JSON parsing + repair, then Pydantic validation.
+    Raises LLMJSONError or ValidationError on failure.
+    """
+    data = parse_json(text, call_logs=call_logs)
+    try:
+        return schema.model_validate(data)
+    except ValidationError as exc:
+        raise LLMJSONError(
+            f"Pydantic validation failed: {exc}", raw=text
+        ) from exc
+
+
+# ─────────────────────────── Structured call (combined) ──────────────────────
+
+
+def call_llm_structured(
+    prompt: str,
+    model: str,
+    schema: type[T],
+    call_type: str = "default",
+    system: str | None = None,
+    temperature: float = 0.1,
+    max_tokens: int | None = None,
+    provider: Provider | None = None,
+    call_logs: list[LLMCallLog] | None = None,
+    max_repair_attempts: int | None = None,
+) -> T:
+    """
+    Call LLM and parse the result into a Pydantic model, with JSON
+    repair-and-retry.
+
+    On each repair attempt the model is re-prompted with the broken JSON
+    and asked to fix it.
+
+    Raises LLMJSONError if all repair attempts fail.
+    """
+    max_repair = max_repair_attempts or _get_max_json_repair()
+
+    raw = call_llm(
+        prompt,
+        model,
+        call_type=call_type,
+        system=system,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        provider=provider,
+        call_logs=call_logs,
+    )
+
+    for attempt in range(max_repair + 1):
+        try:
+            return parse_structured(raw, schema, call_logs=call_logs)
+        except (LLMJSONError, ValidationError) as exc:
+            if attempt >= max_repair:
+                raise LLMJSONError(
+                    f"Structured parse failed after {max_repair} repairs: {exc}", raw=raw
+                ) from exc
+
+            logger.warning(
+                "JSON repair attempt %d/%d. Error: %s", attempt + 1, max_repair, exc
+            )
+            schema_str = json.dumps(schema.model_json_schema(), indent=2)
+            repair_prompt = (
+                f"The following JSON is invalid. Repair it so it matches the schema below.\n"
+                f"Return ONLY valid JSON, no prose.\n\n"
+                f"Schema:\n{schema_str}\n\n"
+                f"Broken JSON:\n{raw}"
+            )
+            raw = call_llm(
+                repair_prompt,
+                model,
+                call_type=call_type,
+                system=None,
+                temperature=0.0,
+                max_tokens=max_tokens,
+                provider=provider,
+                call_logs=call_logs,
+            )
+
+    # Unreachable but satisfies mypy
+    raise LLMJSONError("Unexpected exit from repair loop", raw=raw)
+
+
+# ─────────────────────────── Embeddings ──────────────────────────────────────
+
+
+def embed_texts(texts: list[str], model: str | None = None) -> list[list[float]]:
+    """
+    Embed a list of texts using Ollama's /api/embed endpoint.
+
+    Parameters
+    ----------
+    texts : list of strings to embed
+    model : embedding model name; defaults to config value
+
+    Returns
+    -------
+    list of float vectors, one per input text
+
+    Raises
+    ------
+    LLMError on failure.
+    """
+    cfg = get_config()
+    embed_model = model or cfg.get("llm", {}).get("models", {}).get(
+        "embeddings", "nomic-embed-text"
+    )
+    base_url = _get_base_url().rstrip("/")
+    timeout = _get_timeout("embed")
+
+    url = f"{base_url}/api/embed"
+    payload = {"model": embed_model, "input": texts}
+
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.post(url, json=payload)
+            resp.raise_for_status()
+    except httpx.TimeoutException as exc:
+        raise LLMTimeoutError(f"Embedding timed out after {timeout}s") from exc
+    except httpx.HTTPError as exc:
+        raise LLMError(f"Embed HTTP error: {exc}") from exc
+
+    data = resp.json()
+    embeddings: list[list[float]] = data.get("embeddings", [])
+    if len(embeddings) != len(texts):
+        raise LLMError(
+            f"Embedding count mismatch: got {len(embeddings)}, expected {len(texts)}"
+        )
+    return embeddings
+
+
+def get_model_for_role(role: str) -> str:
+    """
+    Return the configured model name for a pipeline role.
+
+    Roles: agent, judge, eval_gen, embeddings, spare_judge
+    """
+    cfg = get_config()
+    models: dict[str, str] = cfg.get("llm", {}).get("models", {})
+    return models.get(role, "qwen2.5:7b")

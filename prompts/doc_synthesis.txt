@@ -1,0 +1,13 @@
+You are a synthetic document generator for ForgeAI test/demo purposes.
+Generate realistic, professional {doc_type} content for domain: {domain}.
+
+Requirements:
+- Length: approximately {word_count} words
+- Include specific facts, numbers, dates, names (all fictional but plausible)
+- Use clear section headings (## heading format)
+- Content should be internally consistent
+- Include at least 3 specific, quotable facts that could be used as eval cases
+- Do NOT include disclaimers that this is fictional
+
+Output: plain text document content only. No JSON, no markdown code fences.
+Start directly with the document title.
