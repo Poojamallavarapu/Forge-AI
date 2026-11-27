@@ -25,9 +25,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml .
-# Install all Python dependencies into /install
+# Install all Python dependencies (including UI packages) into /install
 RUN pip install --upgrade pip && \
-    pip install --prefix=/install --no-cache-dir .
+    pip install --prefix=/install --no-cache-dir ".[ui]"
 
 # ── Stage 2: runtime ─────────────────────────────────────────────────────────
 FROM python:3.12-slim AS runtime
@@ -53,16 +53,16 @@ COPY prompts/   prompts/
 COPY config.yaml .
 COPY .streamlit/ .streamlit/
 
-# Create data directories
-RUN mkdir -p runs
+# Create writable data directories (HF Spaces runs as UID 1000)
+RUN mkdir -p runs && chmod -R 777 /app
 
 # Healthcheck for the API
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD curl -f -H "Authorization: Bearer ${FORGEAI_API_TOKEN}" \
         http://localhost:8000/health || exit 1
 
-# Expose ports
-EXPOSE 8000 8501 8502
+# Expose ports (8000 API, 8501 User UI, 8502 Dev UI, 7860 HF Spaces)
+EXPOSE 8000 8501 8502 7860
 
 # Default env
 ENV PYTHONUNBUFFERED=1 \

@@ -605,9 +605,9 @@ _ST_MODEL_CACHE: dict[str, Any] = {}
 
 _DEFAULT_PROVIDER_MODELS: dict[str, dict[str, str]] = {
     "groq": {
-        "agent": "llama-3.1-8b-instant",
-        "judge": "llama-3.3-70b-versatile",
-        "eval_gen": "llama-3.1-8b-instant",
+        "agent": "openai/gpt-oss-20b",
+        "judge": "qwen/qwen3.8-27b",
+        "eval_gen": "openai/gpt-oss-20b",
         "embeddings": "all-MiniLM-L6-v2",
     },
     "gemini": {

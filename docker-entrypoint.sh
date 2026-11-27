@@ -20,19 +20,21 @@ for i in $(seq 1 30); do
     sleep 2
 done
 
-# Choose which Streamlit app to start based on APP_MODE
+# Choose which Streamlit app and port to start based on APP_MODE & PORT
 if [ "${APP_MODE}" = "dev" ]; then
-    echo "[ForgeAI] Starting Dev Dashboard on port 8502..."
+    UI_PORT="${PORT:-${STREAMLIT_PORT:-8502}}"
+    echo "[ForgeAI] Starting Dev Dashboard on port ${UI_PORT}..."
     python -m streamlit run ui/app.py \
-        --server.port 8502 \
+        --server.port "${UI_PORT}" \
         --server.headless true \
         --server.address 0.0.0.0 \
         --server.enableCORS false \
         --server.enableXsrfProtection false
 else
-    echo "[ForgeAI] Starting User Portal on port 8501..."
+    UI_PORT="${PORT:-${STREAMLIT_PORT:-8501}}"
+    echo "[ForgeAI] Starting User Portal on port ${UI_PORT}..."
     python -m streamlit run ui/app_user.py \
-        --server.port 8501 \
+        --server.port "${UI_PORT}" \
         --server.headless true \
         --server.address 0.0.0.0 \
         --server.enableCORS false \

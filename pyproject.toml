@@ -53,6 +53,7 @@ dev = [
 ]
 ui = [
     "streamlit>=1.38",
+    "plotly>=5.0",
 ]
 
 [project.scripts]

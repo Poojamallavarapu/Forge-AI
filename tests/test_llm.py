@@ -194,8 +194,8 @@ def test_get_model_for_role_provider_mapping(monkeypatch: pytest.MonkeyPatch) ->
     from forgeai.schemas import Provider
 
     monkeypatch.setenv("LLM_PROVIDER", "groq")
-    assert get_model_for_role("agent") == "llama-3.1-8b-instant"
-    assert get_model_for_role("judge") == "llama-3.3-70b-versatile"
+    assert get_model_for_role("agent") == "openai/gpt-oss-20b"
+    assert get_model_for_role("judge") == "qwen/qwen3.8-27b"
     assert get_model_for_role("agent", provider=Provider.GEMINI) == "gemini-2.0-flash"
     assert get_model_for_role("agent", provider=Provider.OLLAMA) == "qwen2.5:7b"
 
