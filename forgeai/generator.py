@@ -199,9 +199,10 @@ def run_generator(state: ForgeState) -> ForgeState:
     )
     warnings.extend(prompt_warnings)
 
-    # Apply all fixes
+    # Apply all fixes and pin model to active provider's agent model
     agent_def = agent_def.model_copy(
         update={
+            "model": model,
             "tools": approved_tools,
             "system_prompt": validated_prompt,
             "version": 1,

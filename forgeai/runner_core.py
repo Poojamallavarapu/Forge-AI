@@ -375,10 +375,18 @@ def run_agent(
         f'"{contract.refusal_phrase}"'
     )
 
-    # 6. Call LLM
+    # 6. Call LLM (resolve Ollama-tagged models if running on a cloud provider)
+    from forgeai.llm import _get_provider, get_model_for_role
+    from forgeai.schemas import Provider
+
+    active_provider = provider or _get_provider()
+    run_model = agent_def.model
+    if active_provider != Provider.OLLAMA and (not run_model or ":" in run_model):
+        run_model = get_model_for_role("agent", provider=active_provider)
+
     answer = call_llm(
         prompt=prompt,
-        model=agent_def.model,
+        model=run_model,
         call_type="agent_answer",
         system=agent_def.system_prompt,
         temperature=0.1,
