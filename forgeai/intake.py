@@ -67,37 +67,22 @@ class _SelfAnswerList(BaseModel):
 # ─────────────────────────── Intake node ─────────────────────────────────────
 
 
-def run_intake(state: ForgeState) -> ForgeState:
+def propose_intake_questions(
+    brief: str,
+    doc_folder: Path,
+    call_logs: list[LLMCallLog],
+    warnings: list[str],
+) -> tuple[str, list[str]]:
     """
-    Node 1: Intake Interviewer.
-
-    Parameters
-    ----------
-    state : ForgeState with brief and doc_folder set
-
-    Returns
-    -------
-    Updated ForgeState with requirements set.
+    Inspect `doc_folder` and propose up to MAX_QUESTIONS (5) clarifying questions.
+    Returns (doc_inspection, questions).
     """
     from prompts import load_prompt
 
-    brief = state.brief.strip()
-    if not brief:
-        raise ValueError("Brief is empty. Provide --brief text.")
-
-    doc_folder = Path(state.doc_folder)
-    if not doc_folder.exists():
-        raise ValueError(f"Document folder does not exist: {doc_folder}")
-
     model = get_model_for_role("agent")
-    call_logs: list[LLMCallLog] = list(state.llm_call_logs)
-    warnings: list[str] = list(state.warnings)
-
-    # 1. Inspect folder
     doc_inspection = inspect_folder(doc_folder)
     logger.info("Doc inspection:\n%s", doc_inspection)
 
-    # 2. LLM proposes clarifying questions
     questions_prompt = (
         load_prompt("intake_questions")
         + f"\n\nBRIEF:\n{brief}\n\nDOC_INSPECTION:\n{doc_inspection}"
@@ -117,7 +102,6 @@ def run_intake(state: ForgeState) -> ForgeState:
         logger.warning("Question generation failed: %s. Proceeding with no questions.", exc)
         questions = []
 
-    # Enforce MAX_QUESTIONS cap
     if len(questions) > MAX_QUESTIONS:
         logger.warning(
             "LLM proposed %d questions; truncating to %d.", len(questions), MAX_QUESTIONS
@@ -126,6 +110,38 @@ def run_intake(state: ForgeState) -> ForgeState:
             f"LLM proposed {len(questions)} clarifying questions; truncated to {MAX_QUESTIONS}."
         )
         questions = questions[:MAX_QUESTIONS]
+
+    return doc_inspection, questions
+
+
+def run_intake(state: ForgeState) -> ForgeState:
+    """
+    Node 1: Intake Interviewer.
+
+    Parameters
+    ----------
+    state : ForgeState with brief and doc_folder set
+
+    Returns
+    -------
+    Updated ForgeState with requirements set.
+    """
+    brief = state.brief.strip()
+    if not brief:
+        raise ValueError("Brief is empty. Provide --brief text.")
+
+    doc_folder = Path(state.doc_folder)
+    if not doc_folder.exists():
+        raise ValueError(f"Document folder does not exist: {doc_folder}")
+
+    model = get_model_for_role("agent")
+    call_logs: list[LLMCallLog] = list(state.llm_call_logs)
+    warnings: list[str] = list(state.warnings)
+
+    # 1 & 2. Inspect folder and propose questions
+    doc_inspection, questions = propose_intake_questions(
+        brief, doc_folder, call_logs, warnings
+    )
 
     # 3. Collect answers
     qa_answers: list[dict[str, Any]] = []

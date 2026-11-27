@@ -52,7 +52,14 @@ class Run(Base):
     brief: Mapped[str] = mapped_column(Text)
     doc_folder: Mapped[str] = mapped_column(String(512))
     output_dir: Mapped[str] = mapped_column(String(512))
-    status: Mapped[str] = mapped_column(String(64), default="running")  # running|done|failed
+    status: Mapped[str] = mapped_column(String(64), default="queued")
+    mode: Mapped[str] = mapped_column(String(32), default="unattended")
+    human_checkpoint: Mapped[bool] = mapped_column(Boolean, default=False)
+    max_iterations: Mapped[int] = mapped_column(Integer, default=3)
+    time_budget_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    current_stage: Mapped[str] = mapped_column(String(64), default="queued")
+    current_iteration: Mapped[int] = mapped_column(Integer, default=0)
+    progress_percent: Mapped[float] = mapped_column(Float, default=0.0)
     provider: Mapped[str] = mapped_column(String(64), default="ollama")
     model_agent: Mapped[str] = mapped_column(String(128), default="")
     model_judge: Mapped[str] = mapped_column(String(128), default="")
@@ -60,6 +67,9 @@ class Run(Base):
     judge_reliable: Mapped[bool] = mapped_column(Boolean, default=True)
     total_tokens: Mapped[int] = mapped_column(Integer, default=0)
     total_latency_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    pending_questions_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    events_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    error_message: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -140,8 +150,31 @@ class CallLog(Base):
 
 
 def init_db() -> None:
-    """Create all tables (idempotent)."""
+    """Create all tables (idempotent) and add any missing columns on existing SQLite DBs."""
+    from sqlalchemy import text
+
     Base.metadata.create_all(bind=engine)
+    # Lightweight column migration for existing SQLite runs table
+    needed_cols = {
+        "mode": "VARCHAR(32) DEFAULT 'unattended'",
+        "human_checkpoint": "BOOLEAN DEFAULT 0",
+        "max_iterations": "INTEGER DEFAULT 3",
+        "time_budget_minutes": "INTEGER DEFAULT 30",
+        "current_stage": "VARCHAR(64) DEFAULT 'queued'",
+        "current_iteration": "INTEGER DEFAULT 0",
+        "progress_percent": "FLOAT DEFAULT 0.0",
+        "pending_questions_json": "JSON",
+        "events_json": "JSON",
+        "error_message": "TEXT DEFAULT ''",
+    }
+    with engine.connect() as conn:
+        existing = {
+            row[1] for row in conn.execute(text("PRAGMA table_info(runs)")).fetchall()
+        }
+        for col, ddl in needed_cols.items():
+            if col not in existing:
+                conn.execute(text(f"ALTER TABLE runs ADD COLUMN {col} {ddl}"))
+        conn.commit()
 
 
 def get_session() -> sessionmaker:  # type: ignore[type-arg]
