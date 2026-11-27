@@ -1,0 +1,63 @@
+{
+  "topics": [
+    {
+      "topic": "part number",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "part_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14",
+      "unsupported": false
+    },
+    {
+      "topic": "unit price",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "lex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 | supplier: Hamburg Diesel GmbH | stock_qty: 120",
+      "unsupported": false
+    },
+    {
+      "topic": "lead time",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "lead_time_days: 3 | supplier: Nordic Marine Spares | part_number: C-3390-GSK",
+      "unsupported": false
+    },
+    {
+      "topic": "stock levels",
+      "status": "red",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "## Supplier Delivery and Freight Terms\n\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF ",
+      "unsupported": true
+    },
+    {
+      "topic": "total order cost",
+      "status": "yellow",
+      "best_chunk_score": 0.03252247488101534,
+      "evidence_snippet": "a $35 USD small-order handling fee.",
+      "unsupported": false
+    },
+    {
+      "topic": "supplier delivery terms",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "## Supplier Delivery and Freight Terms\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF to Rotterdam, Hamburg, and Singapore hubs.",
+      "unsupported": false
+    },
+    {
+      "topic": "supplier return terms",
+      "status": "red",
+      "best_chunk_score": 0.03131881575727918,
+      "evidence_snippet": "| supplier: Rotterdam Pumps BV | stock_qty: 19",
+      "unsupported": true
+    }
+  ],
+  "red_topics": [
+    "stock levels",
+    "supplier return terms"
+  ],
+  "summary": {
+    "total": 7,
+    "green": 4,
+    "yellow": 1,
+    "red": 2
+  }
+}

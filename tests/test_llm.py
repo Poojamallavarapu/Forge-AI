@@ -186,3 +186,28 @@ def test_call_llm_structured_repairs_json(
 
     result = call_llm_structured("prompt", "qwen2.5:7b", _TestModel, max_repair_attempts=1)
     assert result.value == 7
+
+
+def test_get_model_for_role_provider_mapping(monkeypatch: pytest.MonkeyPatch) -> None:
+    """get_model_for_role resolves provider-specific model IDs for groq and gemini."""
+    from forgeai.llm import get_model_for_role
+    from forgeai.schemas import Provider
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    assert get_model_for_role("agent") == "llama-3.1-8b-instant"
+    assert get_model_for_role("judge") == "llama-3.3-70b-versatile"
+    assert get_model_for_role("agent", provider=Provider.GEMINI) == "gemini-2.0-flash"
+    assert get_model_for_role("agent", provider=Provider.OLLAMA) == "qwen2.5:7b"
+
+
+def test_embed_texts_falls_back_to_sentence_transformers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When provider != ollama, embed_texts uses local sentence-transformers."""
+    from forgeai.llm import embed_texts
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    with patch("forgeai.llm._embed_sentence_transformers", return_value=[[0.1, 0.2]]) as mock_st:
+        vecs = embed_texts(["hello world"])
+        assert vecs == [[0.1, 0.2]]
+        mock_st.assert_called_once_with(["hello world"], "all-MiniLM-L6-v2")

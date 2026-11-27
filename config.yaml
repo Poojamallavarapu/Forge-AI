@@ -13,6 +13,18 @@ llm:
     embeddings: "nomic-embed-text"
     spare_judge: "mistral:latest"
 
+  provider_models:
+    groq:
+      agent: "llama-3.1-8b-instant"
+      judge: "llama-3.3-70b-versatile"
+      eval_gen: "llama-3.1-8b-instant"
+      embeddings: "all-MiniLM-L6-v2"
+    gemini:
+      agent: "gemini-2.0-flash"
+      judge: "gemini-2.0-flash"
+      eval_gen: "gemini-2.0-flash"
+      embeddings: "all-MiniLM-L6-v2"
+
   # Token caps per call type
   token_caps:
     agent_answer: 150

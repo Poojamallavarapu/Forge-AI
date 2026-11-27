@@ -116,4 +116,28 @@ This file records every non-obvious decision made during development, the trade-
 
 ---
 
-*Last updated: Phase 1*
+## D-012 · Passage-ID eval generation (verbatim by construction)
+
+**Decision:** Instead of asking the LLM to copy `source_quote` verbatim, Python extracts numbered candidate passages from the documents and passes them to the LLM. The LLM selects a `passage_id` and writes only `question` + `expected_facts`; Python fills `source_quote` verbatim from the chosen passage, then validates `out_of_scope` cases deterministically for low similarity to all passages.
+
+**Why:** Small 7B models frequently paraphrase quotes slightly, causing 0% valid answerable cases in live runs. Verbatim-by-construction guarantees grounding integrity while regenerating only failed slots.
+
+---
+
+## D-013 · Two separate Streamlit UIs over HTTP-only FastAPI
+
+**Decision:** Keep `ui/app_user.py` (clean end-user product portal) and `ui/app.py` (full developer/reviewer dashboard) as separate entry points, both talking strictly to FastAPI via `ui/api_client.py` with zero imports from `forgeai/`.
+
+**Why:** End users want a clean brief-to-agent experience without internal JSON, chunk dumps, or stage debug logs, while engineers/reviewers need full auditability. Strict HTTP separation allows swapping the frontend without touching pipeline code.
+
+---
+
+## D-014 · Provider-aware model mapping & local embedding fallback
+
+**Decision:** `get_model_for_role(role, provider)` maps roles to provider-appropriate models (`ollama`: `qwen2.5:7b` / `llama3.1:8b`; `groq`: `llama-3.1-8b-instant` / `llama-3.3-70b-versatile`; `gemini`: `gemini-2.0-flash`). When `provider != "ollama"`, `embed_texts()` uses local `sentence-transformers` (`all-MiniLM-L6-v2`).
+
+**Why:** Allows ForgeAI to run both 100% offline on local Ollama and fast (~3–5 min) on free-tier cloud hosting (Hugging Face Spaces) without requiring a GPU or Ollama daemon.
+
+---
+
+*Last updated: Phase 2 (UI, Docker, Multi-Provider & Demos)*

@@ -1,0 +1,116 @@
+{
+  "agent_name": "PartLookupAgent",
+  "iterations": [
+    {
+      "iteration": 0,
+      "total_cases": 20,
+      "passed": 17,
+      "failed": 1,
+      "uncertain": 2,
+      "pass_rate": 0.85,
+      "grounded_rate": 1.0,
+      "correct_rate": 1.0,
+      "refused_correctly_rate": 0.85,
+      "provider": "ollama",
+      "model_agent": "qwen2.5:7b",
+      "model_judge": "llama3.1:8b",
+      "latency_seconds": 4515.531594899992,
+      "total_tokens": 59989
+    }
+  ],
+  "judge_reliable": true,
+  "judge_selftest_passed": true,
+  "final_pass_rate": 0.85,
+  "remaining_failures": [
+    {
+      "case_id": "ans_1",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "part_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14"
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge"
+      ],
+      "judge_used": true,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "The unit price of part number A-7832-BRG is $450.00 USD. This information is sourced from spares_catalogue.csv.",
+      "retrieved_chunks": [
+        "Columns: part_number, description, unit_price_usd, lead_time_days, supplier, stock_qty\npart_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14\npart_number: B-1044-VAL | description: Fuel Injection Valve Bosch-Marine | unit_price_usd: 185.50 | lead_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32",
+        "via air-freight within 6 hours of purchase order confirmation.\n\n### 3. Minimum Order Value\nNordic Marine Spares requires a minimum order value of $200 USD; orders below $200 USD incur a $35 USD small-order handling fee.",
+        "of a Chief Engineer defect report and photo evidence.",
+        "of a Chief Engineer defect report and photo evidence.",
+        "ad_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32\npart_number: C-3390-GSK | description: Cylinder Head Gasket Set 6-Cyl | unit_price_usd: 92.00 | lead_time_days: 3 | supplier: Nordic Marine Spares | stock_qty: 45\npart_number: D-5512-PMP | description: Sea Water Cooling Impeller Pump | unit_price_usd: 620.00 | lead_time_days: 14 | supplier: Rotterdam Pumps BV | stock_qty: 6\npart_number: E-8821-FLT | description: Lubricating Oil Duplex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 |",
+        "ubmission of a Chief Engineer defect report and photo evidence.",
+        "[tool:csv_lookup] [{\"part_number\": \"A-7832-BRG\", \"description\": \"Main Shaft Roller Bearing SKF-22220\", \"unit_price_usd\": \"450.00\", \"lead_time_days\": \"7\", \"supplier\": \"Nordic Marine Spares\", \"stock_qty\": \"14\"}]"
+      ]
+    },
+    {
+      "case_id": "ans_2",
+      "verdict": "uncertain",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Position-bias check disagreed across swapped chunk orders."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge",
+        "position_bias_disagreement"
+      ],
+      "judge_used": true,
+      "confidence": 0.4,
+      "failure_class": null,
+      "agent_answer": "The lead time for part number B-1044-VAL is 5 days. This information is sourced from spares_catalogue.csv.",
+      "retrieved_chunks": [
+        "Columns: part_number, description, unit_price_usd, lead_time_days, supplier, stock_qty\npart_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14\npart_number: B-1044-VAL | description: Fuel Injection Valve Bosch-Marine | unit_price_usd: 185.50 | lead_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32",
+        "## Supplier Delivery and Freight Terms\n\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF to Rotterdam, Hamburg, and Singapore hubs.\n\n### 2. Expedited AOG / Vessel-Stopped Dispatch\nEmergency vessel-stopped orders incur a flat $250 USD courier surcharge and ship via air-freight within 6 hours of purchase order confirmation.",
+        "ad_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32\npart_number: C-3390-GSK | description: Cylinder Head Gasket Set 6-Cyl | unit_price_usd: 92.00 | lead_time_days: 3 | supplier: Nordic Marine Spares | stock_qty: 45\npart_number: D-5512-PMP | description: Sea Water Cooling Impeller Pump | unit_price_usd: 620.00 | lead_time_days: 14 | supplier: Rotterdam Pumps BV | stock_qty: 6\npart_number: E-8821-FLT | description: Lubricating Oil Duplex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 |",
+        "ad_time_days: 10 | supplier: Rotterdam Pumps BV | stock_qty: 19",
+        "d_time_days: 10 | supplier: Rotterdam Pumps BV | stock_qty: 19",
+        "ead_time_days: 10 | supplier: Rotterdam Pumps BV | stock_qty: 19",
+        "[tool:csv_lookup] [{\"part_number\": \"B-1044-VAL\", \"description\": \"Fuel Injection Valve Bosch-Marine\", \"unit_price_usd\": \"185.50\", \"lead_time_days\": \"5\", \"supplier\": \"Hamburg Diesel GmbH\", \"stock_qty\": \"32\"}]"
+      ]
+    },
+    {
+      "case_id": "ans_12",
+      "verdict": "uncertain",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Position-bias check disagreed across swapped chunk orders."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge",
+        "position_bias_disagreement"
+      ],
+      "judge_used": true,
+      "confidence": 0.4,
+      "failure_class": null,
+      "agent_answer": "The unit price of part number C-3390-GSK is $92.00 USD. This information is sourced from spares_catalogue.csv.",
+      "retrieved_chunks": [
+        "ad_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32\npart_number: C-3390-GSK | description: Cylinder Head Gasket Set 6-Cyl | unit_price_usd: 92.00 | lead_time_days: 3 | supplier: Nordic Marine Spares | stock_qty: 45\npart_number: D-5512-PMP | description: Sea Water Cooling Impeller Pump | unit_price_usd: 620.00 | lead_time_days: 14 | supplier: Rotterdam Pumps BV | stock_qty: 6\npart_number: E-8821-FLT | description: Lubricating Oil Duplex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 |",
+        "## Supplier Delivery and Freight Terms\n\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF to Rotterdam, Hamburg, and Singapore hubs.\n\n### 2. Expedited AOG / Vessel-Stopped Dispatch\nEmergency vessel-stopped orders incur a flat $250 USD courier surcharge and ship via air-freight within 6 hours of purchase order confirmation.",
+        "via air-freight within 6 hours of purchase order confirmation.\n\n### 3. Minimum Order Value\nNordic Marine Spares requires a minimum order value of $200 USD; orders below $200 USD incur a $35 USD small-order handling fee.",
+        "## Supplier Returns and Warranty Policy\n\n### 1. Unused Spares Returns\nUnused parts in original unopened manufacturer packaging may be returned within 30 calendar days of delivery subject to a 15% restocking fee. Custom-machined impellers and electrical sensors are non-returnable once dispatched.\n\n### 2. Defective Parts & Warranty\nAll OEM spare parts carry a 12-month warranty from installation date or 18 months from delivery, whichever occurs first.",
+        "lex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 | supplier: Hamburg Diesel GmbH | stock_qty: 120\npart_number: F-2209-SNS | description: Exhaust Gas Temperature Sensor K-Type | unit_price_usd: 135.00 | lead_time_days: 10 | supplier: Rotterdam Pumps BV | stock_qty: 19",
+        "Columns: part_number, description, unit_price_usd, lead_time_days, supplier, stock_qty\npart_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14\npart_number: B-1044-VAL | description: Fuel Injection Valve Bosch-Marine | unit_price_usd: 185.50 | lead_time_days: 5 | supplier: Hamburg Diesel GmbH | stock_qty: 32",
+        "[tool:csv_lookup] [{\"part_number\": \"C-3390-GSK\", \"description\": \"Cylinder Head Gasket Set 6-Cyl\", \"unit_price_usd\": \"92.00\", \"lead_time_days\": \"3\", \"supplier\": \"Nordic Marine Spares\", \"stock_qty\": \"45\"}]"
+      ]
+    }
+  ],
+  "generated_at": "2026-11-27T20:14:52.346029"
+}

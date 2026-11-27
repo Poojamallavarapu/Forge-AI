@@ -196,9 +196,11 @@ st.markdown(
 
 # API health check (silent — user doesn't need to see internals)
 _api_ok = False
+_active_provider = "ollama"
 try:
     _h = client.health()
     _api_ok = True
+    _active_provider = _h.get("provider", "ollama")
 except Exception:
     st.error(
         "⚠️ Cannot reach the ForgeAI service. "
@@ -355,7 +357,10 @@ with tab_build:
         st.markdown("#### 3️⃣ Launch")
         col_btn, col_note = st.columns([1, 2])
         launch = col_btn.button("🚀 Build My Agent", type="primary", use_container_width=True)
-        col_note.caption("Runs locally on Ollama. First run may take 10–50 min on CPU.")
+        if _active_provider == "ollama":
+            col_note.caption("Runs locally on Ollama. First run may take 10–50 min on CPU.")
+        else:
+            col_note.caption("Builds, tests, and refines your agent automatically in a few minutes.")
 
         if launch:
             if not brief or len(brief.split()) < 20:
@@ -371,7 +376,7 @@ with tab_build:
                     result = client.create_run(
                         brief=brief,
                         files=file_tuples,
-                        provider="ollama",
+                        provider=_active_provider,
                         mode="unattended",
                         human_checkpoint=False,
                         max_iterations=3,

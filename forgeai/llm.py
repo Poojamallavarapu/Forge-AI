@@ -388,7 +388,9 @@ def call_llm(
             last_exc = exc
             logger.warning("LLM attempt %d/%d failed: %s", attempt, max_retries, exc)
             if attempt < max_retries:
-                time.sleep(1.5 * attempt)
+                # Longer backoff on 429 rate limits (common on Groq free tier)
+                is_rate_limit = "429" in str(exc) or "rate limit" in str(exc).lower()
+                time.sleep(8.0 * attempt if is_rate_limit else 1.5 * attempt)
 
     if call_logs is not None:
         call_logs.append(
@@ -599,23 +601,52 @@ def call_llm_structured(
 # ─────────────────────────── Embeddings ──────────────────────────────────────
 
 
+_ST_MODEL_CACHE: dict[str, Any] = {}
+
+_DEFAULT_PROVIDER_MODELS: dict[str, dict[str, str]] = {
+    "groq": {
+        "agent": "llama-3.1-8b-instant",
+        "judge": "llama-3.3-70b-versatile",
+        "eval_gen": "llama-3.1-8b-instant",
+        "embeddings": "all-MiniLM-L6-v2",
+    },
+    "gemini": {
+        "agent": "gemini-2.0-flash",
+        "judge": "gemini-2.0-flash",
+        "eval_gen": "gemini-2.0-flash",
+        "embeddings": "all-MiniLM-L6-v2",
+    },
+}
+
+
+def _embed_sentence_transformers(texts: list[str], model_name: str) -> list[list[float]]:
+    """Local CPU embedding fallback using sentence-transformers when Ollama is unused."""
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise LLMError(
+            "sentence-transformers is required for embeddings when provider != ollama"
+        ) from exc
+
+    if model_name not in _ST_MODEL_CACHE:
+        _ST_MODEL_CACHE[model_name] = SentenceTransformer(model_name)
+    st_model = _ST_MODEL_CACHE[model_name]
+    vectors = st_model.encode(texts, convert_to_numpy=True)
+    return [vec.tolist() for vec in vectors]
+
+
 def embed_texts(texts: list[str], model: str | None = None) -> list[list[float]]:
     """
-    Embed a list of texts using Ollama's /api/embed endpoint.
+    Embed a list of texts.
 
-    Parameters
-    ----------
-    texts : list of strings to embed
-    model : embedding model name; defaults to config value
-
-    Returns
-    -------
-    list of float vectors, one per input text
-
-    Raises
-    ------
-    LLMError on failure.
+    Uses Ollama's /api/embed when provider is 'ollama', and falls back to
+    local sentence-transformers for 'groq' / 'gemini' so no Ollama server is required.
     """
+    resolved_provider = _get_provider()
+    if resolved_provider != Provider.OLLAMA:
+        embed_model = model or get_model_for_role("embeddings", provider=resolved_provider)
+        return _embed_sentence_transformers(texts, embed_model)
+
     cfg = get_config()
     embed_model = model or cfg.get("llm", {}).get("models", {}).get(
         "embeddings", "nomic-embed-text"
@@ -644,12 +675,23 @@ def embed_texts(texts: list[str], model: str | None = None) -> list[list[float]]
     return embeddings
 
 
-def get_model_for_role(role: str) -> str:
+def get_model_for_role(role: str, provider: Provider | None = None) -> str:
     """
-    Return the configured model name for a pipeline role.
+    Return the configured model name for a pipeline role and provider.
 
     Roles: agent, judge, eval_gen, embeddings, spare_judge
     """
+    resolved = provider or _get_provider()
     cfg = get_config()
-    models: dict[str, str] = cfg.get("llm", {}).get("models", {})
+    llm_cfg = cfg.get("llm", {})
+
+    if resolved != Provider.OLLAMA:
+        prov_models = llm_cfg.get("provider_models", {}).get(resolved.value, {})
+        if role in prov_models:
+            return str(prov_models[role])
+        defaults = _DEFAULT_PROVIDER_MODELS.get(resolved.value, {})
+        if role in defaults:
+            return defaults[role]
+
+    models: dict[str, str] = llm_cfg.get("models", {})
     return models.get(role, "qwen2.5:7b")

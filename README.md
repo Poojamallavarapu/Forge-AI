@@ -123,14 +123,36 @@ ruff format --check .
 | `GROQ_API_KEY` | Groq API key (if provider=groq) | — |
 | `GEMINI_API_KEY` | Gemini API key (if provider=gemini) | — |
 | `FORGEAI_API_TOKEN` | Bearer token for FastAPI | — |
+| `FORGEAI_API_URL` | FastAPI base URL for Streamlit UIs | `http://127.0.0.1:8000` |
+| `APP_MODE` | Docker entrypoint UI mode (`user` \| `dev`) | `user` |
 | `DATABASE_URL` | SQLAlchemy DB URL | `sqlite:///./forgeai.db` |
 
 ---
 
-## Demos
+## Web UIs & Docker Deployment
 
-| Demo | Brief | Expected Tools |
-|---|---|---|
-| HR Policy Assistant | `demos/hr/brief.txt` | `current_date` |
-| Ship Spares Procurement | `demos/spares/brief.txt` | `csv_lookup`, `calculator` |
-| Unseen Test (IT Helpdesk) | `demos/unseen_test/brief.txt` | `current_date` |
+ForgeAI separates the **End-User Portal** (`ui/app_user.py`, port `8501`) from the **Developer Dashboard** (`ui/app.py`, port `8502`). Both communicate strictly with FastAPI over HTTP.
+
+```bash
+# Start FastAPI backend
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+
+# Start End-User Portal (clean hero, build, score card, chat)
+streamlit run ui/app_user.py --server.port 8501
+
+# Start Developer Dashboard (stage stepper, groundability heatmap, diffs, event logs)
+streamlit run ui/app.py --server.port 8502
+
+# Or launch all 3 services via Docker Compose
+docker compose up --build
+```
+
+---
+
+## Demos & Verified Results
+
+| Demo | Brief | Attached Tools | Local Ollama Result | Artifacts |
+|---|---|---|---|---|
+| **HR Policy Assistant** | `demos/hr/brief.txt` | `current_date` | **70.0%** (14/20, 1 iter) | [`demos/hr/run_artifacts/`](demos/hr/run_artifacts/) |
+| **Ship Spares Procurement** | `demos/spares/brief.txt` | `csv_lookup`, `calculator` | **85.0%** (17/20, 0 iters) | [`demos/spares/run_artifacts/`](demos/spares/run_artifacts/) |
+| **Unseen Test (IT Helpdesk)** | `demos/unseen_test/brief.txt` | `current_date` | Unattended review | `demos/unseen_test/` |

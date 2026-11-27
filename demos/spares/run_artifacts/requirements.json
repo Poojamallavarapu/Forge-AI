@@ -1,0 +1,76 @@
+{
+  "scope": "Agent should handle part number lookup, unit price, lead time, stock levels, total order cost, and supplier terms.",
+  "audience": "Fleet purchasing team",
+  "tone": "technical",
+  "must_answer_topics": [
+    "part number",
+    "unit price",
+    "lead time",
+    "total order cost",
+    "supplier delivery terms"
+  ],
+  "must_refuse_topics": [
+    "priority suppliers",
+    "regulatory compliance",
+    "stock levels",
+    "supplier return terms"
+  ],
+  "assumptions": [
+    "Assumed: Is there a specific format or template for the output report that the assistant should follow? → No specific format is mentioned, but the report should include part numbers, unit prices, lead times, stock levels, total order costs, and relevant supplier terms.",
+    "Assumed: Should the assistant handle multiple purchase requests simultaneously, or is each request processed individually? → Each request should be processed individually to ensure accuracy and avoid confusion.",
+    "Assumed: Are there any specific suppliers that must be prioritized or avoided, and if so, which ones? → No specific suppliers are mentioned as being prioritized or avoided.",
+    "Assumed: What is the expected response time for the assistant to provide information or process a request? → The expected response time is not specified, but it should be reasonable to meet the needs of the fleet purchasing team.",
+    "Assumed: Are there any additional compliance or regulatory requirements that the assistant needs to adhere to when processing orders or interacting with suppliers? → No additional compliance or regulatory requirements are mentioned, but standard procurement practices and supplier agreements should be followed."
+  ],
+  "coverage": [
+    {
+      "topic": "part number",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "part_number: A-7832-BRG | description: Main Shaft Roller Bearing SKF-22220 | unit_price_usd: 450.00 | lead_time_days: 7 | supplier: Nordic Marine Spares | stock_qty: 14",
+      "unsupported": false
+    },
+    {
+      "topic": "unit price",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "lex Filter Element | unit_price_usd: 48.75 | lead_time_days: 2 | supplier: Hamburg Diesel GmbH | stock_qty: 120",
+      "unsupported": false
+    },
+    {
+      "topic": "lead time",
+      "status": "green",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "lead_time_days: 3 | supplier: Nordic Marine Spares | part_number: C-3390-GSK",
+      "unsupported": false
+    },
+    {
+      "topic": "stock levels",
+      "status": "red",
+      "best_chunk_score": 0.01639344262295082,
+      "evidence_snippet": "## Supplier Delivery and Freight Terms\n\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF ",
+      "unsupported": true
+    },
+    {
+      "topic": "total order cost",
+      "status": "yellow",
+      "best_chunk_score": 0.03252247488101534,
+      "evidence_snippet": "a $35 USD small-order handling fee.",
+      "unsupported": false
+    },
+    {
+      "topic": "supplier delivery terms",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "## Supplier Delivery and Freight Terms\n### 1. Standard Delivery\nOrders placed before 14:00 CET are dispatched the same business day for in-stock items. Standard port-agency delivery is Incoterms CIF to Rotterdam, Hamburg, and Singapore hubs.",
+      "unsupported": false
+    },
+    {
+      "topic": "supplier return terms",
+      "status": "red",
+      "best_chunk_score": 0.03131881575727918,
+      "evidence_snippet": "| supplier: Rotterdam Pumps BV | stock_qty: 19",
+      "unsupported": true
+    }
+  ]
+}
