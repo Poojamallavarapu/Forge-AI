@@ -134,7 +134,7 @@ This file records every non-obvious decision made during development, the trade-
 
 ## D-014 · Provider-aware model mapping & local embedding fallback
 
-**Decision:** `get_model_for_role(role, provider)` maps roles to provider-appropriate models (`ollama`: `qwen2.5:7b` / `llama3.1:8b`; `groq`: `openai/gpt-oss-20b` / `qwen/qwen3.8-27b`; `gemini`: `gemini-2.0-flash`). When `provider != "ollama"`, `embed_texts()` uses local `sentence-transformers` (`all-MiniLM-L6-v2`).
+**Decision:** `get_model_for_role(role, provider)` maps roles to provider-appropriate models (`ollama`: `qwen2.5:7b` / `llama3.1:8b`; `groq`: `openai/gpt-oss-20b` / `qwen/qwen3.8-27b`; `gemini`: `gemini-3.8-flash`). When `provider != "ollama"`, `embed_texts()` uses local `sentence-transformers` (`all-MiniLM-L6-v2`).
 
 **Why:** Allows ForgeAI to run both 100% offline on local Ollama and fast (~3–5 min) on free-tier cloud hosting (Hugging Face Spaces) without requiring a GPU or Ollama daemon.
 

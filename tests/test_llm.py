@@ -196,7 +196,7 @@ def test_get_model_for_role_provider_mapping(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setenv("LLM_PROVIDER", "groq")
     assert get_model_for_role("agent") == "openai/gpt-oss-20b"
     assert get_model_for_role("judge") == "qwen/qwen3.8-27b"
-    assert get_model_for_role("agent", provider=Provider.GEMINI) == "gemini-2.0-flash"
+    assert get_model_for_role("agent", provider=Provider.GEMINI) == "gemini-3.8-flash"
     assert get_model_for_role("agent", provider=Provider.OLLAMA) == "qwen2.5:7b"
 
 

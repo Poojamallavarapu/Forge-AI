@@ -617,9 +617,9 @@ _DEFAULT_PROVIDER_MODELS: dict[str, dict[str, str]] = {
         "embeddings": "all-MiniLM-L6-v2",
     },
     "gemini": {
-        "agent": "gemini-2.0-flash",
-        "judge": "gemini-2.0-flash",
-        "eval_gen": "gemini-2.0-flash",
+        "agent": "gemini-3.8-flash",
+        "judge": "gemini-3.8-flash",
+        "eval_gen": "gemini-3.8-flash",
         "embeddings": "all-MiniLM-L6-v2",
     },
 }
