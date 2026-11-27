@@ -1,14 +1,77 @@
-FROM python:3.12-slim
+# ──────────────────────────────────────────────────────────────────────────────
+# ForgeAI – Multi-stage Dockerfile
+#
+# Stage 1: builder  – install Python deps into /install
+# Stage 2: runtime  – lean final image with just what's needed
+#
+# Env vars expected at runtime (pass via docker-compose or -e):
+#   FORGEAI_API_TOKEN   – bearer token for the API
+#   OLLAMA_BASE_URL     – e.g. http://host.docker.internal:11500
+#   GROQ_API_KEY        – optional (for Groq provider)
+#   GEMINI_API_KEY      – optional (for Gemini provider)
+#   APP_MODE            – "user" (default) or "dev" (for the dev dashboard)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Stage 1: builder ──────────────────────────────────────────────────────────
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+# System deps for PyMuPDF (PDF parsing) and faiss-cpu
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libglib2.0-0 \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml .
+# Install all Python dependencies into /install
+RUN pip install --upgrade pip && \
+    pip install --prefix=/install --no-cache-dir .
+
+# ── Stage 2: runtime ─────────────────────────────────────────────────────────
+FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-COPY pyproject.toml config.yaml .env.example ./
-COPY forgeai/ ./forgeai/
-COPY api/ ./api/
-COPY cli/ ./cli/
-COPY prompts/ ./prompts/
+# Runtime-only system deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 \
+    libgomp1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir -e .
+# Copy installed Python packages from builder
+COPY --from=builder /install /usr/local
 
-EXPOSE 8000
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Copy application source
+COPY forgeai/   forgeai/
+COPY api/       api/
+COPY ui/        ui/
+COPY cli/       cli/
+COPY prompts/   prompts/
+COPY config.yaml .
+COPY .streamlit/ .streamlit/
+
+# Create data directories
+RUN mkdir -p runs
+
+# Healthcheck for the API
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f -H "Authorization: Bearer ${FORGEAI_API_TOKEN}" \
+        http://localhost:8000/health || exit 1
+
+# Expose ports
+EXPOSE 8000 8501 8502
+
+# Default env
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FORGEAI_API_URL=http://localhost:8000 \
+    APP_MODE=user
+
+# Entrypoint: start both API and selected UI via a small shell script
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+ENTRYPOINT ["docker-entrypoint.sh"]

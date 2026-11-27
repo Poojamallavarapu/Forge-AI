@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Secrets
+.env
+*.env
+
+# Data / runtime artifacts
+runs/
+*.db
+*.faiss
+*.index
+
+# Dev tools
+.git/
+.github/
+*.log
+*.tmp
+
+# Tests (not needed in image)
+tests/
+demos/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

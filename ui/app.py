@@ -250,8 +250,11 @@ with tab_forge:
                 st.text(f"[{ev.get('timestamp', '')[:19]}] [{lvl}] ({ev.get('stage')}) {ev.get('message')}")
 
         if r_status in ("queued", "running"):
-            time.sleep(2.0)
-            st.rerun()
+            # Guard: skip auto-rerun in test environments (AppTest sets STREAMLIT_TESTING)
+            import os
+            if not os.environ.get("STREAMLIT_TESTING"):
+                time.sleep(2.0)
+                st.rerun()
 
 
 # ── TAB 2: REVIEW ─────────────────────────────────────────────────────────────

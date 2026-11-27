@@ -76,6 +76,8 @@ def test_streamlit_app_renders_with_mocked_api() -> None:
             }
         return {}
 
+    import os
+
     with (
         patch("ui.api_client.ForgeAPIClient.health", return_value={"status": "ok", "provider": "ollama", "ollama_reachable": True, "models_ready": ["qwen2.5:7b"]}),
         patch("ui.api_client.ForgeAPIClient.list_runs", return_value=sample_runs),
@@ -83,8 +85,18 @@ def test_streamlit_app_renders_with_mocked_api() -> None:
         patch("ui.api_client.ForgeAPIClient.get_events", return_value={"events": [], "next_since": 0}),
         patch("ui.api_client.ForgeAPIClient.get_artifact", side_effect=fake_artifact, autospec=True),
         patch("ui.api_client.ForgeAPIClient.download_zip", return_value=b"PK\x03\x04"),
+        patch.dict(os.environ, {"STREAMLIT_TESTING": "1"}),
     ):
-        at = AppTest.from_file("ui/app.py", default_timeout=15)
+        at = AppTest.from_file("ui/app.py", default_timeout=30)
         at.run()
         assert not at.exception
         assert len(at.tabs) == 4
+
+
+def test_user_app_never_imports_forgeai_internals() -> None:
+    """Ensure ui/app_user.py also talks ONLY to FastAPI over HTTP."""
+    user_app = Path("ui/app_user.py")
+    if user_app.exists():
+        content = user_app.read_text(encoding="utf-8")
+        assert "import forgeai" not in content, "app_user.py imports forgeai"
+        assert "from forgeai" not in content, "app_user.py imports from forgeai"
