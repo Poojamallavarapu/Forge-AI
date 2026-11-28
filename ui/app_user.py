@@ -210,7 +210,7 @@ except Exception:
 
 # ─────────────────────────── Tabs ────────────────────────────────────────────
 
-tab_build, tab_chat = st.tabs(["🚀 Build Agent", "💬 Chat"])
+tab_build, tab_chat = st.tabs(["Build Agent", "💬 Chat"])
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 1 — BUILD AGENT
@@ -356,7 +356,7 @@ with tab_build:
 
         st.markdown("#### 3️⃣ Launch")
         col_btn, col_note = st.columns([1, 2])
-        launch = col_btn.button("🚀 Build My Agent", type="primary", use_container_width=True)
+        launch = col_btn.button("Build My Agent", type="primary", use_container_width=True)
         if _active_provider == "ollama":
             col_note.caption("Runs locally on Ollama. First run may take 10–50 min on CPU.")
         else:

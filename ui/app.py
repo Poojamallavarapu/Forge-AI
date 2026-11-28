@@ -142,7 +142,7 @@ with tab_forge:
             max_iters = st.slider("Max Critic Iterations", min_value=1, max_value=3, value=3)
             time_budget = st.number_input("Time Budget (minutes)", min_value=5, max_value=120, value=30)
 
-        submitted = st.form_submit_button("🚀 Start Forge Run", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Start Forge Run", type="primary", use_container_width=True)
 
     if submitted:
         if not uploaded_files:
