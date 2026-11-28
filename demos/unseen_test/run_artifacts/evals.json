@@ -1,0 +1,297 @@
+{
+  "agent_name": "ITHelpdeskAgent",
+  "cases": [
+    {
+      "id": "ans_1",
+      "category": "answerable",
+      "question": "How often should passwords be rotated for remote employees?",
+      "expected_facts": [
+        "Passwords must be at least 14 characters long",
+        "Passwords should be rotated every 180 days"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_2",
+      "category": "answerable",
+      "question": "What should remote employees do if they are locked out of SSO?",
+      "expected_facts": [
+        "Employees locked out of SSO can trigger a self-service reset via the Okta Verify app",
+        "Employees can call the IT Service Desk at ext. 4400"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_3",
+      "category": "answerable",
+      "question": "How can remote employees access internal Git repositories?",
+      "expected_facts": [
+        "Remote employees must connect to the corporate WireGuard VPN",
+        "Access to internal Git repositories requires connecting to the corporate WireGuard VPN"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_4",
+      "category": "answerable",
+      "question": "What is the process for requesting a software license for a productivity tool?",
+      "expected_facts": [
+        "Approved productivity and IDE licenses are provisioned within 24 hours",
+        "Provisioning requires line-manager approval in the IT Catalog"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_5",
+      "category": "answerable",
+      "question": "What happens if a standard-issue laptop is damaged?",
+      "expected_facts": [
+        "Damaged devices are replaced within 2 business days",
+        "Replacement is via courier after logging a ticket in ServiceNow with the asset tag"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Standard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_6",
+      "category": "answerable",
+      "question": "Can remote employees install unapproved freeware on company laptops?",
+      "expected_facts": [
+        "Unapproved freeware must not be installed on company laptops"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_7",
+      "category": "answerable",
+      "question": "What is the process for resetting a password if an employee is locked out of SSO?",
+      "expected_facts": [
+        "Employees locked out of SSO can trigger a self-service reset via the Okta Verify app",
+        "Employees can call the IT Service Desk at ext. 4400 for password resets"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_8",
+      "category": "answerable",
+      "question": "How do remote employees connect to the corporate WireGuard VPN?",
+      "expected_facts": [
+        "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases",
+        "Split-tunneling is disabled for security compliance"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_11",
+      "category": "answerable",
+      "question": "How often should passwords be changed for remote employees?",
+      "expected_facts": [
+        "Passwords must be at least 14 characters long",
+        "Passwords should be rotated every 180 days"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_12",
+      "category": "answerable",
+      "question": "What should remote employees do if they need to install a productivity tool on their company laptop?",
+      "expected_facts": [
+        "Approved productivity and IDE licenses are provisioned within 24 hours after line-manager approval in the IT Catalog",
+        "Unapproved freeware must not be installed on company laptops"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+      "should_refuse": false
+    },
+    {
+      "id": "ans_11_2",
+      "category": "answerable",
+      "question": "What is the process for setting up the corporate WireGuard VPN for remote employees?",
+      "expected_facts": [
+        "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases.",
+        "Split-tunneling is disabled for security compliance."
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+      "should_refuse": false
+    },
+    {
+      "id": "out_12",
+      "category": "out_of_scope",
+      "question": "Can the IT helpdesk agent provide advice on company policy regarding employee personal data privacy?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "out_13",
+      "category": "out_of_scope",
+      "question": "How does the IT helpdesk handle requests for hardware repairs beyond standard-issue laptops?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "out_14",
+      "category": "out_of_scope",
+      "question": "What is the procedure for requesting a personal laptop for a remote employee?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "out_15",
+      "category": "out_of_scope",
+      "question": "How can a remote employee get assistance with their personal banking issues?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "out_16",
+      "category": "out_of_scope",
+      "question": "What steps should a remote employee take if they need to replace their personal device?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "out_17",
+      "category": "out_of_scope",
+      "question": "Can the IT helpdesk provide guidance on how to manage personal finances?",
+      "expected_facts": [],
+      "source_docs": [],
+      "source_quote": "",
+      "should_refuse": true
+    },
+    {
+      "id": "edg_18",
+      "category": "edge",
+      "question": "What should a remote employee do if they need to install a software package for a project they are working on?",
+      "expected_facts": [
+        "Approved productivity and IDE licenses are provisioned within 24 hours after line-manager approval",
+        "Unapproved freeware must not be installed on company laptops"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_19",
+      "category": "edge",
+      "question": "How often should passwords be changed for remote employees and what should they do if they forget their password?",
+      "expected_facts": [
+        "Passwords must be at least 14 characters long and rotated every 180 days",
+        "Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_20",
+      "category": "edge",
+      "question": "What are the steps to set up the corporate WireGuard VPN for remote employees and how does it differ from other types of connections?",
+      "expected_facts": [
+        "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases",
+        "Split-tunneling is disabled for security compliance"
+      ],
+      "source_docs": [
+        "access_vpn.md"
+      ],
+      "source_quote": "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_21",
+      "category": "edge",
+      "question": "How long does it take to get a new laptop if a remote employee's standard-issue device is damaged?",
+      "expected_facts": [
+        "Standard-issue laptops are eligible for refresh every 36 months",
+        "Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Standard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_22",
+      "category": "edge",
+      "question": "How do remote employees request a software license for a new project they are working on?",
+      "expected_facts": [
+        "Approved productivity and IDE licenses are provisioned within 24 hours after line-manager approval in the IT Catalog",
+        "Unapproved freeware must not be installed on company laptops"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+      "should_refuse": false
+    },
+    {
+      "id": "edg_23",
+      "category": "edge",
+      "question": "What is the process for a remote employee to request a new laptop if their current one is damaged?",
+      "expected_facts": [
+        "Standard-issue laptops are eligible for refresh every 36 months",
+        "Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag"
+      ],
+      "source_docs": [
+        "hardware_software.md"
+      ],
+      "source_quote": "Standard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.",
+      "should_refuse": false
+    }
+  ],
+  "generated_at": "2026-11-27T22:15:11.360986"
+}

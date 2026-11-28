@@ -1,0 +1,52 @@
+{
+  "scope": "Agent handles IT helpdesk queries for remote employees on specific topics.",
+  "audience": "Remote employees",
+  "tone": "formal",
+  "must_answer_topics": [
+    "VPN setup",
+    "password resets",
+    "software license requests"
+  ],
+  "must_refuse_topics": [
+    "HR payroll",
+    "personal tax advice",
+    "laptop hardware replacement"
+  ],
+  "assumptions": [
+    "Assumed: Is there a specific tone or style (e.g., formal, casual) that the assistant should adopt when responding to queries? → The assistant should adopt a formal tone to maintain professionalism and clarity.",
+    "Assumed: Should the assistant provide step-by-step instructions for setting up the VPN, or just direct the user to the relevant documentation? → The assistant should direct the user to the relevant documentation for step-by-step instructions.",
+    "Assumed: Are there any additional topics that the assistant should be prepared to answer, beyond the listed must-answer topics? → The assistant should not address topics outside the scope of VPN setup, password resets, laptop hardware replacement, and software license requests.",
+    "Assumed: How should the assistant handle requests that fall between the must-answer and must-refuse categories (e.g., general IT advice)? → The assistant should politely refuse to address requests that fall outside the scope of the must-answer topics.",
+    "Assumed: What is the expected response time for the assistant to acknowledge receipt of a request and provide a resolution? → The assistant should acknowledge receipt of a request within 15 minutes and provide a resolution within 24 hours, unless otherwise specified."
+  ],
+  "coverage": [
+    {
+      "topic": "VPN setup",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "Remote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases.",
+      "unsupported": false
+    },
+    {
+      "topic": "password resets",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "Passwords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.",
+      "unsupported": false
+    },
+    {
+      "topic": "laptop hardware replacement",
+      "status": "red",
+      "best_chunk_score": 0.032266458495966696,
+      "evidence_snippet": "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier",
+      "unsupported": true
+    },
+    {
+      "topic": "software license requests",
+      "status": "green",
+      "best_chunk_score": 0.03278688524590164,
+      "evidence_snippet": "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog.",
+      "unsupported": false
+    }
+  ]
+}

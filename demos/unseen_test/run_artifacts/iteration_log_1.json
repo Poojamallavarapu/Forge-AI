@@ -1,0 +1,71 @@
+{
+  "iteration": 1,
+  "patches_applied": [
+    {
+      "patch_type": "loosen_refusal",
+      "target_case_ids": [
+        "ans_1",
+        "ans_8",
+        "ans_11",
+        "ans_11_2",
+        "edg_21",
+        "edg_22",
+        "edg_23"
+      ],
+      "failure_class": "wrong_refusal",
+      "new_top_k": null,
+      "new_chunk_size": null,
+      "new_chunk_overlap": null,
+      "new_rrf_k": null,
+      "prompt_rule_to_append": "Only refuse when the retrieved context contains NO relevant information. If partial or related policy details are present, answer using them.",
+      "rationale": "Agent refused answerable questions or misapplied refusal rule."
+    },
+    {
+      "patch_type": "append_prompt_rule",
+      "target_case_ids": [
+        "ans_4",
+        "edg_18"
+      ],
+      "failure_class": "prompt_defect",
+      "new_top_k": null,
+      "new_chunk_size": null,
+      "new_chunk_overlap": null,
+      "new_rrf_k": null,
+      "prompt_rule_to_append": "Include all key facts, numbers, and conditions from the retrieved context and explicitly cite the source filename.",
+      "rationale": "Facts were retrieved but omitted or uncited in the final answer."
+    },
+    {
+      "patch_type": "adjust_retrieval",
+      "target_case_ids": [
+        "ans_12"
+      ],
+      "failure_class": "retrieval_miss",
+      "new_top_k": 8,
+      "new_chunk_size": null,
+      "new_chunk_overlap": null,
+      "new_rrf_k": null,
+      "prompt_rule_to_append": null,
+      "rationale": "Expected facts missing from retrieved chunks; increasing top_k to 8."
+    }
+  ],
+  "failures_addressed": [
+    "ans_1",
+    "ans_8",
+    "ans_11",
+    "ans_11_2",
+    "edg_21",
+    "edg_22",
+    "edg_23",
+    "ans_4",
+    "edg_18",
+    "ans_12"
+  ],
+  "score_before": 0.5652173913043478,
+  "score_after": 0.6086956521739131,
+  "regressions_introduced": [
+    "ans_5"
+  ],
+  "agent_diff": "retrieval: {'mode': 'hybrid', 'chunk_size': 512, 'chunk_overlap': 64, 'top_k': 6, 'rrf_k': 60} -> {'mode': 'hybrid', 'chunk_size': 512, 'chunk_overlap': 64, 'top_k': 8, 'rrf_k': 60}; system_prompt appended: - Only refuse when the retrieved context contains NO relevant information. If partial or related policy details are pres",
+  "stopped_early": false,
+  "stop_reason": ""
+}

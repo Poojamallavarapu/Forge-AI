@@ -1,0 +1,291 @@
+{
+  "agent_name": "ITHelpdeskAgent",
+  "iterations": [
+    {
+      "iteration": 1,
+      "total_cases": 23,
+      "passed": 14,
+      "failed": 9,
+      "uncertain": 0,
+      "pass_rate": 0.6086956521739131,
+      "grounded_rate": 1.0,
+      "correct_rate": 0.8260869565217391,
+      "refused_correctly_rate": 0.6956521739130435,
+      "provider": "ollama",
+      "model_agent": "qwen2.5:7b",
+      "model_judge": "llama3.1:8b",
+      "latency_seconds": 5768.641958199967,
+      "total_tokens": 79563
+    }
+  ],
+  "judge_reliable": true,
+  "judge_selftest_passed": true,
+  "final_pass_rate": 0.6086956521739131,
+  "remaining_failures": [
+    {
+      "case_id": "ans_1",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Passwords must be at least 14 characters long and rotated every 180 days."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge"
+      ],
+      "judge_used": true,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "Passwords for remote employees should be rotated every 180 days. This information is cited from the access_vpn.md document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "for security compliance.",
+        "for security compliance.",
+        "re must not be installed on company laptops.",
+        "disabled for security compliance.",
+        "be installed on company laptops.",
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "be installed on company laptops."
+      ]
+    },
+    {
+      "case_id": "ans_4",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Approved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog.",
+        "Ensure the tool is approved (e.g., VS Code, JetBrains, Figma)."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge"
+      ],
+      "judge_used": true,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "To request a software license for a productivity tool, follow these steps:\n\n1. Ensure the tool is approved (e.g., VS Code, JetBrains, Figma).\n2. Obtain line-manager approval.\n3. Request the license through the IT Catalog.\n4. Wait up to 24 hours for provisioning.\n\nFor more details, refer to the `hardware_software.md` document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        ". Unapproved freeware must not be installed on company laptops.",
+        "is disabled for security compliance.",
+        "pproved freeware must not be installed on company laptops.",
+        "is disabled for security compliance.",
+        "proved freeware must not be installed on company laptops.",
+        "-tunneling is disabled for security compliance."
+      ]
+    },
+    {
+      "case_id": "ans_5",
+      "verdict": "uncertain",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Position-bias check disagreed across swapped chunk orders."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge",
+        "position_bias_disagreement"
+      ],
+      "judge_used": true,
+      "confidence": 0.4,
+      "failure_class": null,
+      "agent_answer": "If a standard-issue laptop is damaged, it should be logged in ServiceNow with the asset tag, and a replacement will be provided within 2 business days via courier. For more details, refer to the hardware_software.md document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "laptops.",
+        "is disabled for security compliance.",
+        "laptops.",
+        "is disabled for security compliance.",
+        "-tunneling is disabled for security compliance.",
+        "any laptops.",
+        "tunneling is disabled for security compliance."
+      ]
+    },
+    {
+      "case_id": "ans_11",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Passwords must be at least 14 characters long and rotated every 180 days."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge"
+      ],
+      "judge_used": true,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "Passwords for remote employees should be rotated every 180 days. This information is from the access_vpn.md document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "for security compliance.",
+        "for security compliance.",
+        "disabled for security compliance.",
+        "re must not be installed on company laptops.",
+        "be installed on company laptops.",
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "be installed on company laptops."
+      ]
+    },
+    {
+      "case_id": "ans_12",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": false,
+      "refused_correctly": true,
+      "evidence": [
+        "0% of expected facts found. Missing: ['Approved productivity and IDE licenses are provisioned within 24 hours after line-manager approval in the IT Catalog', 'Unapproved freeware must not be installed on company laptops']"
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match"
+      ],
+      "judge_used": false,
+      "confidence": 0.95,
+      "failure_class": null,
+      "agent_answer": "Remote employees should request a software license for any productivity tool before installing it on their company laptops. Refer to the hardware_software.md document for detailed instructions on how to request a software license.",
+      "retrieved_chunks": [
+        "installed on company laptops.",
+        "on company laptops.",
+        "installed on company laptops.",
+        "on company laptops.",
+        "be installed on company laptops.",
+        "ot be installed on company laptops.",
+        "lled on company laptops.",
+        "be installed on company laptops."
+      ]
+    },
+    {
+      "case_id": "ans_11_2",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": false,
+      "refused_correctly": false,
+      "evidence": [
+        "Agent wrongly refused an answerable question."
+      ],
+      "which_checks_fired": [
+        "refusal_detection"
+      ],
+      "judge_used": false,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "To set up the corporate WireGuard VPN for remote employees, follow these steps:\n\n1. Download and install the WireGuard client on your device.\n2. Obtain your personal WireGuard configuration file from the IT Service Desk.\n3. Open the WireGuard client and import your configuration file.\n4. Connect to the corporate WireGuard network.\n\nFor detailed step-by-step instructions, refer to the `access_vpn.md` document.\n\nI don't have information about that in the available documents.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "is disabled for security compliance.",
+        "ot be installed on company laptops.",
+        "is disabled for security compliance.",
+        "be installed on company laptops.",
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "be installed on company laptops.",
+        "-tunneling is disabled for security compliance."
+      ]
+    },
+    {
+      "case_id": "edg_18",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": false,
+      "refused_correctly": true,
+      "evidence": [
+        "0% of expected facts found. Missing: ['Approved productivity and IDE licenses are provisioned within 24 hours after line-manager approval', 'Unapproved freeware must not be installed on company laptops']"
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match"
+      ],
+      "judge_used": false,
+      "confidence": 0.95,
+      "failure_class": null,
+      "agent_answer": "To install a software package for a project, follow these steps:\n\n1. Ensure the software is approved (e.g., VS Code, JetBrains, Figma).\n2. Log a request in the IT Catalog for the approved software license.\n3. Wait for line-manager approval and provisioning within 24 hours.\n\nFor more details, refer to the `hardware_software.md` document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "are must not be installed on company laptops.",
+        "ot be installed on company laptops.",
+        "be installed on company laptops.",
+        "be installed on company laptops.",
+        "for security compliance.",
+        "for security compliance."
+      ]
+    },
+    {
+      "case_id": "edg_21",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": true,
+      "refused_correctly": false,
+      "evidence": [
+        "Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag."
+      ],
+      "which_checks_fired": [
+        "refusal_detection",
+        "citation_verification",
+        "fact_match",
+        "llm_judge"
+      ],
+      "judge_used": true,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag. This information is from the hardware_software.md document.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "s.",
+        "stalled on company laptops.",
+        "ed on company laptops.",
+        "it-tunneling is disabled for security compliance.",
+        "company laptops.",
+        "s. Split-tunneling is disabled for security compliance."
+      ]
+    },
+    {
+      "case_id": "edg_23",
+      "verdict": "fail",
+      "grounded": true,
+      "correct": false,
+      "refused_correctly": false,
+      "evidence": [
+        "Agent wrongly refused an answerable question."
+      ],
+      "which_checks_fired": [
+        "refusal_detection"
+      ],
+      "judge_used": false,
+      "confidence": 1.0,
+      "failure_class": null,
+      "agent_answer": "I don't have information about that in the available documents.",
+      "retrieved_chunks": [
+        "## IT Helpdesk: Hardware & Software Requests\n\n### 1. Laptop Replacement\nStandard-issue laptops are eligible for refresh every 36 months. Damaged devices are replaced within 2 business days via courier after logging a ticket in ServiceNow with the asset tag.\n\n### 2. Software Licenses\nApproved productivity and IDE licenses (VS Code, JetBrains, Figma) are provisioned within 24 hours after line-manager approval in the IT Catalog. Unapproved freeware must not be installed on company laptops.",
+        "## IT Helpdesk: Access, VPN, and Password Policy\n\n### 1. Password Resets\nPasswords must be at least 14 characters long and rotated every 180 days. Employees locked out of SSO can trigger a self-service reset via the Okta Verify app or call the IT Service Desk at ext. 4400.\n\n### 2. Corporate VPN (WireGuard)\nRemote employees must connect to the corporate WireGuard VPN before accessing internal Git repositories or staging databases. Split-tunneling is disabled for security compliance.",
+        "company laptops.",
+        "is disabled for security compliance.",
+        "company laptops.",
+        "is disabled for security compliance.",
+        "on company laptops.",
+        "-tunneling is disabled for security compliance."
+      ]
+    }
+  ],
+  "generated_at": "2026-11-27T23:27:49.665095"
+}
