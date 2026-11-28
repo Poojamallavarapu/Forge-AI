@@ -2,50 +2,46 @@ name: ForgeAI CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: ["main", "master"]
   pull_request:
-    branches: [ main, master ]
+    branches: ["main", "master"]
 
 jobs:
-  test-and-lint:
+  lint-and-test:
     runs-on: ubuntu-latest
-
-    env:
-      # Prevent sentence-transformers / HF from downloading models during tests
-      SENTENCE_TRANSFORMERS_HOME: /tmp/st_cache
-      TRANSFORMERS_OFFLINE: "1"
-      HF_DATASETS_OFFLINE: "1"
-      # Signal: no live LLM / Ollama in CI
-      CI: "true"
-      LLM_PROVIDER: "ollama"
-      FORGEAI_API_TOKEN: "ci-test-token"
-      OLLAMA_BASE_URL: "http://127.0.0.1:11434"
-
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Cache pip packages
+      - name: Cache pip
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-3.12-${{ hashFiles('pyproject.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-3.12-
+          key: pip-${{ hashFiles('pyproject.toml') }}
 
-      - name: Install project + dev dependencies (faiss via conda-forge wheel)
+      - name: Install dependencies
+        env:
+          PIP_PREFER_BINARY: "1"
         run: |
-          python -m pip install --upgrade pip
-          # Install faiss-cpu from the official PyPI wheel (py3.12/linux supported)
-          pip install faiss-cpu --only-binary=faiss-cpu
+          pip install --upgrade pip
+          pip install faiss-cpu
           pip install -e ".[dev]"
 
-      - name: Run Ruff lint
+      - name: Lint with ruff
         run: ruff check forgeai api cli tests
 
-      - name: Run Pytest (unit + integration, mocked LLM)
+      - name: Test with pytest
+        env:
+          CI: "true"
+          LLM_PROVIDER: "ollama"
+          FORGEAI_API_TOKEN: "ci-test-token"
+          OLLAMA_BASE_URL: "http://127.0.0.1:11434"
+          TRANSFORMERS_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+          SENTENCE_TRANSFORMERS_HOME: /tmp/st_cache
         run: pytest tests/ -q --tb=short
