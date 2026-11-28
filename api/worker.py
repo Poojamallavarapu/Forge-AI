@@ -413,6 +413,12 @@ def execute_run(run_id: int, skip_dense: bool = False, use_llm_judge: bool = Tru
         _emit_event(run_id, "report", "Writing honest scorecard and report...")
         state = run_report(state)
         if state.agent_def is not None:
+            # Always pin doc_folder to the original absolute docs directory so
+            # the judge, chat, and runner can resolve it without ambiguity.
+            if state.agent_def.doc_folder != doc_folder:
+                state.agent_def = state.agent_def.model_copy(
+                    update={"doc_folder": doc_folder}
+                )
             (out_path / "agent.json").write_text(
                 state.agent_def.model_dump_json(indent=2), encoding="utf-8"
             )

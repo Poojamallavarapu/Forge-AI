@@ -181,9 +181,9 @@ def run_generator(state: ForgeState) -> ForgeState:
         warnings.append(f"Generator LLM failed: {exc}; using minimal agent.")
         agent_def = _build_fallback_agent(req, model, state.doc_folder)
 
-    # Ensure doc_folder is set
-    if not agent_def.doc_folder:
-        agent_def = agent_def.model_copy(update={"doc_folder": state.doc_folder})
+    # Always ensure doc_folder points to the pipeline's actual doc folder,
+    # not whatever relative path the LLM may have invented.
+    agent_def = agent_def.model_copy(update={"doc_folder": state.doc_folder})
 
     # Deterministic tool-fit veto
     approved_tools, rejections = _veto_tools(
