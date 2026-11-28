@@ -339,16 +339,6 @@ def _get_hf_pipeline(model_id: str) -> Any:
     return _HF_MODEL_CACHE[model_id]
 
 
-try:
-    import spaces  # type: ignore[import-untyped]
-
-    _gpu_decorator = spaces.GPU(duration=120)
-except ImportError:
-
-    def _gpu_decorator(fn: Any) -> Any:  # type: ignore[misc]
-        return fn
-
-
 def _hf_infer_impl(
     full_prompt: str,
     model_id: str,
@@ -370,17 +360,6 @@ def _hf_infer_impl(
     return generated.strip()
 
 
-@_gpu_decorator
-def _hf_infer(
-    full_prompt: str,
-    model_id: str,
-    max_new_tokens: int,
-    temperature: float,
-) -> str:
-    """Run HuggingFace text-generation inference (uses ZeroGPU on HF Spaces)."""
-    return _hf_infer_impl(full_prompt, model_id, max_new_tokens, temperature)
-
-
 def _call_huggingface(
     prompt: str,
     model: str,
@@ -392,18 +371,12 @@ def _call_huggingface(
 ) -> tuple[str, int, int]:
     """
     Call a HuggingFace model via transformers pipeline.
-    Uses @spaces.GPU on HF Spaces automatically via _hf_infer, or runs directly
-    if already inside an active CUDA / @spaces.GPU context.
+    Runs on the active CUDA device when inside @spaces.GPU on HF Spaces.
     """
     full_prompt = f"System: {system}\n\nUser: {prompt}\n\nAssistant:" if system else f"User: {prompt}\n\nAssistant:"
 
     try:
-        import torch
-
-        if torch.cuda.is_available():
-            text = _hf_infer_impl(full_prompt, model, max_tokens, temperature)
-        else:
-            text = _hf_infer(full_prompt, model, max_tokens, temperature)
+        text = _hf_infer_impl(full_prompt, model, max_tokens, temperature)
     except Exception as exc:
         raise LLMError(f"HuggingFace inference error: {exc}") from exc
 

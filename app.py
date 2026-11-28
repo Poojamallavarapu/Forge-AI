@@ -30,7 +30,7 @@ if os.environ.get("SPACE_ID") and not os.environ.get("LLM_PROVIDER"):
 try:
     import spaces  # type: ignore[import-untyped]
 
-    _gpu_build = spaces.GPU(duration=240)
+    _gpu_build = spaces.GPU(duration=120)
     _gpu_chat = spaces.GPU(duration=60)
 except ImportError:
 
