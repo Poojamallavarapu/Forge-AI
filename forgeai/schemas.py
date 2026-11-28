@@ -58,6 +58,7 @@ class Provider(str, enum.Enum):
     OLLAMA = "ollama"
     GROQ = "groq"
     GEMINI = "gemini"
+    HUGGINGFACE = "huggingface"
 
 
 # ─────────────────────────── Retrieval config ────────────────────────────────

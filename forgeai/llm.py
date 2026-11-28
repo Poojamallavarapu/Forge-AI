@@ -295,6 +295,100 @@ def _call_gemini(
     return text, 0, 0
 
 
+# ─────────────────────────── HuggingFace Transformers backend ────────────────
+
+_HF_MODEL_CACHE: dict[str, Any] = {}
+
+
+def _get_hf_pipeline(model_id: str) -> Any:
+    """Load (and cache) a HuggingFace text-generation pipeline."""
+    if model_id not in _HF_MODEL_CACHE:
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline  # type: ignore[import-untyped]
+        except ImportError as exc:
+            raise LLMError("transformers/torch not installed") from exc
+
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        tokenizer = AutoTokenizer.from_pretrained(model_id)
+        model = AutoModelForCausalLM.from_pretrained(
+            model_id,
+            torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+            device_map="auto" if device == "cuda" else None,
+            low_cpu_mem_usage=True,
+        )
+        _HF_MODEL_CACHE[model_id] = pipeline(
+            "text-generation",
+            model=model,
+            tokenizer=tokenizer,
+            device=0 if device == "cuda" else -1,
+        )
+        logger.info("HF pipeline loaded: %s on %s", model_id, device)
+    return _HF_MODEL_CACHE[model_id]
+
+
+def _call_huggingface(
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    system: str | None = None,
+    temperature: float = 0.2,
+    timeout: float = 120.0,  # noqa: ARG001
+    json_schema: dict[str, Any] | None = None,  # noqa: ARG001
+) -> tuple[str, int, int]:
+    """
+    Call a HuggingFace model via transformers pipeline.
+    Uses @spaces.GPU on HF Spaces automatically via the pipeline.
+    """
+    # Try to use spaces.GPU decorator if available (HF Spaces ZeroGPU)
+    try:
+        import spaces  # type: ignore[import-untyped]
+
+        @spaces.GPU(duration=120)
+        def _infer(full_prompt: str, model_id: str, max_new_tokens: int) -> str:
+            pipe = _get_hf_pipeline(model_id)
+            out = pipe(
+                full_prompt,
+                max_new_tokens=max_new_tokens,
+                temperature=max(temperature, 0.01),
+                do_sample=True,
+                pad_token_id=pipe.tokenizer.eos_token_id,
+            )
+            generated = out[0]["generated_text"]
+            # Strip the input prompt from the output
+            if generated.startswith(full_prompt):
+                generated = generated[len(full_prompt):]
+            return generated.strip()
+
+    except ImportError:
+        # Not on HF Spaces — run inference directly (CPU or local GPU)
+        def _infer(full_prompt: str, model_id: str, max_new_tokens: int) -> str:  # type: ignore[misc]
+            pipe = _get_hf_pipeline(model_id)
+            out = pipe(
+                full_prompt,
+                max_new_tokens=max_new_tokens,
+                temperature=max(temperature, 0.01),
+                do_sample=True,
+                pad_token_id=pipe.tokenizer.eos_token_id,
+            )
+            generated = out[0]["generated_text"]
+            if generated.startswith(full_prompt):
+                generated = generated[len(full_prompt):]
+            return generated.strip()
+
+    full_prompt = f"System: {system}\n\nUser: {prompt}\n\nAssistant:" if system else f"User: {prompt}\n\nAssistant:"
+
+    try:
+        text = _infer(full_prompt, model, max_tokens)
+    except Exception as exc:
+        raise LLMError(f"HuggingFace inference error: {exc}") from exc
+
+    # Approximate token counts
+    prompt_tokens = len(full_prompt.split())
+    completion_tokens = len(text.split())
+    return text, prompt_tokens, completion_tokens
+
+
 # ─────────────────────────── Core call_llm ───────────────────────────────────
 
 
@@ -352,6 +446,10 @@ def call_llm(
                 )
             elif resolved_provider == Provider.GEMINI:
                 text, ptok, ctok = _call_gemini(
+                    prompt, model, max_tokens, system, temperature, timeout, json_schema=json_schema
+                )
+            elif resolved_provider == Provider.HUGGINGFACE:
+                text, ptok, ctok = _call_huggingface(
                     prompt, model, max_tokens, system, temperature, timeout, json_schema=json_schema
                 )
             else:

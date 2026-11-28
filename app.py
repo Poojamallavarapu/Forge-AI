@@ -45,7 +45,10 @@ DEMO_AGENTS: dict[str, tuple[Path, Path]] = {
 def _active_provider() -> Provider:
     raw = os.environ.get("LLM_PROVIDER", "").strip().lower()
     if not raw:
-        if os.environ.get("GROQ_API_KEY"):
+        # Auto-detect: on HF Spaces use huggingface provider (ZeroGPU)
+        if os.environ.get("SPACE_ID"):
+            raw = "huggingface"
+        elif os.environ.get("GROQ_API_KEY"):
             raw = "groq"
         elif os.environ.get("GEMINI_API_KEY"):
             raw = "gemini"
