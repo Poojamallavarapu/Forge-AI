@@ -1,3 +1,13 @@
+---
+title: ForgeAI
+emoji: 🛠️
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # ForgeAI – The Agent That Builds Agents
 
 > *"ForgeAI doesn't trust itself. Every score has evidence, and the tester is tested."*

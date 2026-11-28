@@ -64,14 +64,17 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
 # Expose ports (8000 API, 8501 User UI, 8502 Dev UI, 7860 HF Spaces)
 EXPOSE 8000 8501 8502 7860
 
-# Default env
+# Default env (overridable via docker-compose or HF Spaces Secrets)
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     FORGEAI_API_URL=http://localhost:8000 \
-    APP_MODE=user
+    FORGEAI_API_TOKEN=forgeai-dev-token \
+    APP_MODE=user \
+    PORT=7860
 
 # Entrypoint: start both API and selected UI via a small shell script
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && \
+    chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENTRYPOINT ["docker-entrypoint.sh"]
