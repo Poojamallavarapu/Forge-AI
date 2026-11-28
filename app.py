@@ -179,13 +179,16 @@ def build_agent_handler(
 def chat_handler(
     message: str,
     history: list[dict[str, str]] | list[list[str]],
-    selected_agent: str,
+    selected_agent: str | None,
     custom_agents: dict[str, tuple[Path, Path]],
 ) -> str:
     if not message.strip():
         return "Please enter a question."
 
     mapping = {**DEMO_AGENTS, **custom_agents}
+    if not selected_agent:
+        avail = _available_agents(custom_agents)
+        selected_agent = avail[0] if avail else ""
     if selected_agent not in mapping:
         return "Selected agent was not found. Please pick an agent from the dropdown."
 
@@ -238,24 +241,8 @@ CUSTOM_CSS = """
 .forge-hero-sub {
     font-size: 1.05rem;
     color: #4B5563;
-    margin: 0 0 0.9rem 0;
+    margin: 0;
 }
-.forge-pills {
-    display: flex;
-    justify-content: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-.forge-pill {
-    display: inline-block;
-    padding: 0.25rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 600;
-}
-.pill-indigo { background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; }
-.pill-violet { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
-.pill-emerald { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
 
 .forge-result-card {
     background: linear-gradient(135deg, #F0FDF4, #ECFDF5);
@@ -314,11 +301,6 @@ def create_demo() -> gr.Blocks:
             <div class="forge-hero">
                 <div class="forge-hero-title">ForgeAI</div>
                 <div class="forge-hero-sub">The Agent That Builds Agents &mdash; Drop in your documents and a brief, or chat with verified demo agents.</div>
-                <div class="forge-pills">
-                    <span class="forge-pill pill-indigo">Auto-Grounded RAG</span>
-                    <span class="forge-pill pill-violet">20+ Evals &amp; Critic Loop</span>
-                    <span class="forge-pill pill-emerald">ZeroGPU Powered</span>
-                </div>
             </div>
             """
         )
@@ -356,15 +338,11 @@ def create_demo() -> gr.Blocks:
                     label="Select an Agent",
                     choices=initial_choices,
                     value=default_agent,
+                    interactive=True,
                 )
                 gr.ChatInterface(
                     fn=chat_handler,
                     additional_inputs=[agent_select, custom_agents_state],
-                    examples=[
-                        ["How many days of annual leave do employees get?"],
-                        ["What is the minimum spares stock policy?"],
-                        ["How do I reset my VPN password?"],
-                    ],
                 )
 
         build_btn.click(
