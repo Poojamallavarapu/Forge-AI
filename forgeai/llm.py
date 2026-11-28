@@ -311,20 +311,64 @@ def _get_hf_pipeline(model_id: str) -> Any:
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
         tokenizer = AutoTokenizer.from_pretrained(model_id)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_id,
-            torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-            device_map="auto" if device == "cuda" else None,
-            low_cpu_mem_usage=True,
-        )
-        _HF_MODEL_CACHE[model_id] = pipeline(
-            "text-generation",
-            model=model,
-            tokenizer=tokenizer,
-            device=0 if device == "cuda" else -1,
-        )
+        if device == "cuda":
+            model = AutoModelForCausalLM.from_pretrained(
+                model_id,
+                torch_dtype=torch.float16,
+                device_map="auto",
+                low_cpu_mem_usage=True,
+            )
+            _HF_MODEL_CACHE[model_id] = pipeline(
+                "text-generation",
+                model=model,
+                tokenizer=tokenizer,
+            )
+        else:
+            model = AutoModelForCausalLM.from_pretrained(
+                model_id,
+                torch_dtype=torch.float32,
+                low_cpu_mem_usage=True,
+            )
+            _HF_MODEL_CACHE[model_id] = pipeline(
+                "text-generation",
+                model=model,
+                tokenizer=tokenizer,
+                device=-1,
+            )
         logger.info("HF pipeline loaded: %s on %s", model_id, device)
     return _HF_MODEL_CACHE[model_id]
+
+
+try:
+    import spaces  # type: ignore[import-untyped]
+
+    _gpu_decorator = spaces.GPU(duration=120)
+except ImportError:
+
+    def _gpu_decorator(fn: Any) -> Any:  # type: ignore[misc]
+        return fn
+
+
+@_gpu_decorator
+def _hf_infer(
+    full_prompt: str,
+    model_id: str,
+    max_new_tokens: int,
+    temperature: float,
+) -> str:
+    """Run HuggingFace text-generation inference (uses ZeroGPU on HF Spaces)."""
+    pipe = _get_hf_pipeline(model_id)
+    out = pipe(
+        full_prompt,
+        max_new_tokens=max_new_tokens,
+        temperature=max(temperature, 0.01),
+        do_sample=True,
+        pad_token_id=pipe.tokenizer.eos_token_id,
+    )
+    generated = out[0]["generated_text"]
+    if generated.startswith(full_prompt):
+        generated = generated[len(full_prompt) :]
+    return generated.strip()
 
 
 def _call_huggingface(
@@ -338,48 +382,12 @@ def _call_huggingface(
 ) -> tuple[str, int, int]:
     """
     Call a HuggingFace model via transformers pipeline.
-    Uses @spaces.GPU on HF Spaces automatically via the pipeline.
+    Uses @spaces.GPU on HF Spaces automatically via _hf_infer.
     """
-    # Try to use spaces.GPU decorator if available (HF Spaces ZeroGPU)
-    try:
-        import spaces  # type: ignore[import-untyped]
-
-        @spaces.GPU(duration=120)
-        def _infer(full_prompt: str, model_id: str, max_new_tokens: int) -> str:
-            pipe = _get_hf_pipeline(model_id)
-            out = pipe(
-                full_prompt,
-                max_new_tokens=max_new_tokens,
-                temperature=max(temperature, 0.01),
-                do_sample=True,
-                pad_token_id=pipe.tokenizer.eos_token_id,
-            )
-            generated = out[0]["generated_text"]
-            # Strip the input prompt from the output
-            if generated.startswith(full_prompt):
-                generated = generated[len(full_prompt):]
-            return generated.strip()
-
-    except ImportError:
-        # Not on HF Spaces — run inference directly (CPU or local GPU)
-        def _infer(full_prompt: str, model_id: str, max_new_tokens: int) -> str:  # type: ignore[misc]
-            pipe = _get_hf_pipeline(model_id)
-            out = pipe(
-                full_prompt,
-                max_new_tokens=max_new_tokens,
-                temperature=max(temperature, 0.01),
-                do_sample=True,
-                pad_token_id=pipe.tokenizer.eos_token_id,
-            )
-            generated = out[0]["generated_text"]
-            if generated.startswith(full_prompt):
-                generated = generated[len(full_prompt):]
-            return generated.strip()
-
     full_prompt = f"System: {system}\n\nUser: {prompt}\n\nAssistant:" if system else f"User: {prompt}\n\nAssistant:"
 
     try:
-        text = _infer(full_prompt, model, max_tokens)
+        text = _hf_infer(full_prompt, model, max_tokens, temperature)
     except Exception as exc:
         raise LLMError(f"HuggingFace inference error: {exc}") from exc
 

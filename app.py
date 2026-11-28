@@ -24,6 +24,9 @@ from forgeai.graph import run_forge_pipeline
 from forgeai.runner_core import run_agent
 from forgeai.schemas import AgentDef, Provider
 
+if os.environ.get("SPACE_ID") and not os.environ.get("LLM_PROVIDER"):
+    os.environ["LLM_PROVIDER"] = "huggingface"
+
 REPO_ROOT = Path(__file__).resolve().parent
 
 DEMO_AGENTS: dict[str, tuple[Path, Path]] = {
