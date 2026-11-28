@@ -87,7 +87,8 @@ def test_streamlit_app_renders_with_mocked_api() -> None:
         patch("ui.api_client.ForgeAPIClient.download_zip", return_value=b"PK\x03\x04"),
         patch.dict(os.environ, {"STREAMLIT_TESTING": "1"}),
     ):
-        at = AppTest.from_file("ui/app.py", default_timeout=30)
+        app_path = str(Path(__file__).resolve().parent.parent / "ui" / "app.py")
+        at = AppTest.from_file(app_path, default_timeout=30)
         at.run()
         assert not at.exception
         assert len(at.tabs) == 4
