@@ -68,26 +68,43 @@ def _available_agents(custom_agents: dict[str, tuple[Path, Path]]) -> list[str]:
     return names
 
 
+def _result_card_html(pct: float, passed: int, total: int, iters: int, elapsed: float) -> str:
+    return f"""
+    <div class="forge-result-card">
+        <div class="forge-score-big">{pct:.1f}%</div>
+        <div class="forge-score-label">Evaluation Pass Rate &bull; {passed}/{total} cases passed &bull; {iters} critic iteration(s) &bull; {elapsed:.1f}s</div>
+    </div>
+    """
+
+
+def _fail_card_html(msg: str) -> str:
+    return f"""
+    <div class="forge-fail-card">
+        <strong>Build could not complete:</strong> {msg}
+    </div>
+    """
+
+
 def build_agent_handler(
     brief: str,
     files: list[Any] | None,
     custom_agents: dict[str, tuple[Path, Path]],
-) -> tuple[str, str, str | None, str | None, dict[str, tuple[Path, Path]], Any]:
+) -> tuple[str, str, Any, Any, dict[str, tuple[Path, Path]], Any]:
     if not brief or len(brief.split()) < 20:
         return (
-            "Please enter a brief of at least 20 words.",
+            _fail_card_html("Please enter a brief of at least 20 words."),
             "",
-            None,
-            None,
+            gr.update(visible=False, value=None),
+            gr.update(visible=False, value=None),
             custom_agents,
             gr.update(),
         )
     if not files:
         return (
-            "Please upload at least one document (.txt, .md, .pdf, .csv).",
+            _fail_card_html("Please upload at least one document (.txt, .md, .pdf, .csv)."),
             "",
-            None,
-            None,
+            gr.update(visible=False, value=None),
+            gr.update(visible=False, value=None),
             custom_agents,
             gr.update(),
         )
@@ -113,10 +130,10 @@ def build_agent_handler(
         )
     except Exception as exc:
         return (
-            f"Build failed: {exc}",
+            _fail_card_html(f"{exc}"),
             "",
-            None,
-            None,
+            gr.update(visible=False, value=None),
+            gr.update(visible=False, value=None),
             custom_agents,
             gr.update(),
         )
@@ -126,16 +143,18 @@ def build_agent_handler(
     scorecard_path = out_dir / "scorecard.json"
 
     report_md = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
-    summary = "Build finished."
+    summary = '<div class="forge-result-card"><div class="forge-score-label">Build finished.</div></div>'
     if scorecard_path.exists():
         sc = json.loads(scorecard_path.read_text(encoding="utf-8"))
         pct = float(sc.get("final_pass_rate", 0.0)) * 100
         iters = sc.get("iterations", [])
         last = iters[-1] if iters else {}
-        summary = (
-            f"**Pass Rate:** {pct:.1f}% "
-            f"({last.get('passed', 0)}/{last.get('total_cases', 0)} cases passed, "
-            f"{len(iters)} critic iteration(s), {state.elapsed_seconds:.1f}s)"
+        summary = _result_card_html(
+            pct=pct,
+            passed=int(last.get("passed", 0)),
+            total=int(last.get("total_cases", 0)),
+            iters=len(iters),
+            elapsed=float(state.elapsed_seconds),
         )
 
     updated = dict(custom_agents)
@@ -150,8 +169,8 @@ def build_agent_handler(
     return (
         summary,
         report_md,
-        str(report_path) if report_path.exists() else None,
-        str(agent_path) if agent_path.exists() else None,
+        gr.update(visible=report_path.exists(), value=str(report_path) if report_path.exists() else None),
+        gr.update(visible=agent_path.exists(), value=str(agent_path) if agent_path.exists() else None),
         updated,
         dropdown_update,
     )
@@ -192,16 +211,116 @@ def chat_handler(
     return answer
 
 
+CUSTOM_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+.gradio-container {
+    font-family: 'Inter', sans-serif !important;
+    max-width: 960px !important;
+    margin: 0 auto !important;
+}
+.forge-hero {
+    text-align: center;
+    padding: 1.5rem 1rem 1rem 1rem;
+    background: linear-gradient(135deg, rgba(79,70,229,0.08) 0%, rgba(124,58,237,0.08) 100%);
+    border: 1px solid rgba(124,58,237,0.18);
+    border-radius: 18px;
+    margin-bottom: 1.2rem;
+}
+.forge-hero-title {
+    font-size: 2.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #EC4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0 0 0.35rem 0;
+    line-height: 1.15;
+}
+.forge-hero-sub {
+    font-size: 1.05rem;
+    color: #4B5563;
+    margin: 0 0 0.9rem 0;
+}
+.forge-pills {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.forge-pill {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.pill-indigo { background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; }
+.pill-violet { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+.pill-emerald { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+
+.forge-result-card {
+    background: linear-gradient(135deg, #F0FDF4, #ECFDF5);
+    border: 1.5px solid #6EE7B7;
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    text-align: center;
+    margin: 1rem 0;
+}
+.forge-score-big {
+    font-size: 3.2rem;
+    font-weight: 800;
+    color: #059669;
+    line-height: 1.1;
+}
+.forge-score-label {
+    font-size: 0.95rem;
+    color: #374151;
+    margin-top: 0.35rem;
+}
+.forge-fail-card {
+    background: #FEF2F2;
+    border: 1.5px solid #FCA5A5;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    color: #991B1B;
+    margin: 0.75rem 0;
+}
+.forge-primary-btn {
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    font-size: 1rem !important;
+    border-radius: 10px !important;
+    padding: 0.75rem 1.5rem !important;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25) !important;
+}
+.forge-upload {
+    border: 2px dashed #C7D2FE !important;
+    border-radius: 12px !important;
+}
+"""
+
+
 def create_demo() -> gr.Blocks:
     initial_choices = _available_agents({})
     default_agent = initial_choices[0] if initial_choices else None
+    theme = gr.themes.Soft(primary_hue="indigo", secondary_hue="violet")
 
-    with gr.Blocks(title="ForgeAI — Build AI Agents from Your Docs") as demo:
+    with gr.Blocks(title="ForgeAI — Build AI Agents from Your Docs", theme=theme, css=CUSTOM_CSS) as demo:
         custom_agents_state = gr.State({})
 
-        gr.Markdown(
-            "# ForgeAI\n"
-            "Drop in your documents and a brief, or chat immediately with our verified demo agents."
+        gr.HTML(
+            """
+            <div class="forge-hero">
+                <div class="forge-hero-title">ForgeAI</div>
+                <div class="forge-hero-sub">The Agent That Builds Agents &mdash; Drop in your documents and a brief, or chat with verified demo agents.</div>
+                <div class="forge-pills">
+                    <span class="forge-pill pill-indigo">Auto-Grounded RAG</span>
+                    <span class="forge-pill pill-violet">20+ Evals &amp; Critic Loop</span>
+                    <span class="forge-pill pill-emerald">ZeroGPU Powered</span>
+                </div>
+            </div>
+            """
         )
 
         with gr.Tabs():
@@ -219,13 +338,18 @@ def create_demo() -> gr.Blocks:
                     label="2. Upload knowledge documents (.txt, .md, .pdf, .csv)",
                     file_count="multiple",
                     file_types=[".txt", ".md", ".pdf", ".csv"],
+                    elem_classes=["forge-upload"],
                 )
-                build_btn = gr.Button("Build My Agent", variant="primary")
-                build_status = gr.Markdown("")
+                build_btn = gr.Button(
+                    "Build My Agent",
+                    variant="primary",
+                    elem_classes=["forge-primary-btn"],
+                )
+                build_status = gr.HTML("")
                 report_out = gr.Markdown("")
                 with gr.Row():
-                    report_dl = gr.File(label="Download Report (.md)")
-                    agent_dl = gr.File(label="Download Agent (.json)")
+                    report_dl = gr.File(label="Download Report (.md)", visible=False)
+                    agent_dl = gr.File(label="Download Agent (.json)", visible=False)
 
             with gr.Tab("Chat"):
                 agent_select = gr.Dropdown(
@@ -236,6 +360,11 @@ def create_demo() -> gr.Blocks:
                 gr.ChatInterface(
                     fn=chat_handler,
                     additional_inputs=[agent_select, custom_agents_state],
+                    examples=[
+                        ["How many days of annual leave do employees get?"],
+                        ["What is the minimum spares stock policy?"],
+                        ["How do I reset my VPN password?"],
+                    ],
                 )
 
         build_btn.click(
