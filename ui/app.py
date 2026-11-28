@@ -102,7 +102,7 @@ with st.sidebar:
 # ─────────────────────────── Main Tabs ───────────────────────────────────────
 
 tab_forge, tab_review, tab_chat, tab_report = st.tabs(
-    ["⚒️ Forge", "🔍 Review", "💬 Chat", "📊 Report"]
+    ["⚒️ Forge", "Review", "💬 Chat", "Report"]
 )
 
 active_run_id: int | None = st.session_state.get("active_run_id")
