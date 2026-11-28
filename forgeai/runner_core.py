@@ -87,7 +87,7 @@ def get_or_build_retriever(
         raise ValueError("agent_def.doc_folder is empty; cannot build retriever.")
 
     folder = Path(folder_str)
-    if not folder.is_absolute() and base_dir:
+    if not folder.exists() and not folder.is_absolute() and base_dir:
         folder = base_dir / folder
     if not folder.exists():
         raise ValueError(f"doc_folder does not exist: {folder}")
@@ -165,13 +165,17 @@ def _extract_csv_filters(question: str, csv_path: Path) -> list[dict[str, str]]:
 
 
 def _resolve_doc_folder(agent_def: AgentDef, base_dir: Path | None = None) -> Path | None:
-    """Resolve agent_def.doc_folder against optional base_dir."""
+    """Resolve agent_def.doc_folder directly or against optional base_dir."""
     if not agent_def.doc_folder:
         return None
     folder = Path(agent_def.doc_folder)
+    if folder.exists():
+        return folder
     if not folder.is_absolute() and base_dir is not None:
-        folder = base_dir / folder
-    return folder if folder.exists() else None
+        candidate = base_dir / folder
+        if candidate.exists():
+            return candidate
+    return None
 
 
 def _try_run_tools(

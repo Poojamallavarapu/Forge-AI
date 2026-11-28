@@ -29,7 +29,7 @@ from forgeai.intake import _extract_requirements, _self_answer, propose_intake_q
 from forgeai.judge import run_judge
 from forgeai.llm import LLMCallLog, get_model_for_role
 from forgeai.report import run_report
-from forgeai.schemas import ForgeState, Requirements
+from forgeai.schemas import AgentDef, CaseResult, EvalSet, ForgeState, Requirements
 
 logger = logging.getLogger(__name__)
 
@@ -213,8 +213,13 @@ def execute_run(run_id: int, skip_dense: bool = False, use_llm_judge: bool = Tru
         return elapsed() >= time_budget_sec
 
     try:
-        _update_run(run_id, status="running", current_stage="intake", progress_percent=5.0)
-        _emit_event(run_id, "intake", "Starting Intake stage...")
+        out_path = Path(output_dir)
+        out_path.mkdir(parents=True, exist_ok=True)
+        req_file = out_path / "requirements.json"
+        ground_file = out_path / "groundability.json"
+        agent_v0_file = out_path / "agent_v0.json"
+        evals_file = out_path / "evals.json"
+        results_file = out_path / "results.json"
 
         state = ForgeState(
             brief=brief,
@@ -226,148 +231,195 @@ def execute_run(run_id: int, skip_dense: bool = False, use_llm_judge: bool = Tru
         warnings: list[str] = []
         model = get_model_for_role("agent")
 
-        # ── 1. Intake ──────────────────────────────────────────────────────
-        doc_inspection, questions = propose_intake_questions(
-            brief, Path(doc_folder), call_logs, warnings
-        )
-
-        if mode == "interactive" and questions:
-            _update_run(
-                run_id,
-                status="awaiting_answers",
-                current_stage="intake",
-                progress_percent=12.0,
-                pending_questions_json=questions,
-                total_latency_seconds=elapsed(),
+        # ── 1 & 2. Intake + Guard (skip if checkpoints exist) ──────────────
+        if req_file.exists() and ground_file.exists():
+            loaded_req = Requirements.model_validate_json(req_file.read_text(encoding="utf-8"))
+            state = state.model_copy(
+                update={"requirements": loaded_req, "groundability_path": str(ground_file)}
             )
-            _emit_event(
-                run_id,
-                "intake",
-                f"Waiting for user answers to {len(questions)} clarifying questions.",
-                data={"questions": questions},
-            )
-            with _state_lock:
-                ev = _answer_events.get(run_id)
-            if ev is not None:
-                ev.wait(timeout=time_budget_sec)
-
-            if _is_cancelled(run_id):
-                _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
-                _emit_event(run_id, "cancelled", "Run cancelled while awaiting answers.", level="warning")
-                return
-
-            with _state_lock:
-                user_answers = _answer_payloads.pop(run_id, [])
-
-            qa_answers = []
-            for idx, q in enumerate(questions):
-                ans_text = user_answers[idx].strip() if idx < len(user_answers) else ""
-                assumed = not bool(ans_text)
-                if assumed:
-                    ans_text = "(skipped – default assumed)"
-                qa_answers.append({"question": q, "answer": ans_text, "assumed": assumed})
-
-            _update_run(run_id, status="running", pending_questions_json=None)
+            _update_run(run_id, status="running", current_stage="guard", progress_percent=30.0)
+            _emit_event(run_id, "guard", "Resuming: loaded requirements & groundability from checkpoint.")
         else:
-            qa_answers = _self_answer(questions, brief, doc_inspection, model, call_logs, warnings)
+            if req_file.exists():
+                loaded_req = Requirements.model_validate_json(req_file.read_text(encoding="utf-8"))
+                state = state.model_copy(update={"requirements": loaded_req})
+                _update_run(run_id, status="running", current_stage="intake", progress_percent=20.0)
+                _emit_event(run_id, "intake", "Resuming: loaded requirements.json from checkpoint.")
+            else:
+                _update_run(run_id, status="running", current_stage="intake", progress_percent=5.0)
+                _emit_event(run_id, "intake", "Starting Intake stage...")
 
-        requirements = _extract_requirements(
-            brief, doc_inspection, qa_answers, model, call_logs, warnings
-        )
-        state = state.model_copy(
-            update={"requirements": requirements, "llm_call_logs": call_logs, "warnings": warnings}
-        )
-        out_path = Path(output_dir)
-        out_path.mkdir(parents=True, exist_ok=True)
-        (out_path / "requirements.json").write_text(
-            requirements.model_dump_json(indent=2), encoding="utf-8"
-        )
-        _emit_event(run_id, "intake", "Intake complete.")
+                doc_inspection, questions = propose_intake_questions(
+                    brief, Path(doc_folder), call_logs, warnings
+                )
 
-        if _is_cancelled(run_id):
-            _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
-            return
+                if mode == "interactive" and questions:
+                    _update_run(
+                        run_id,
+                        status="awaiting_answers",
+                        current_stage="intake",
+                        progress_percent=12.0,
+                        pending_questions_json=questions,
+                        total_latency_seconds=elapsed(),
+                    )
+                    _emit_event(
+                        run_id,
+                        "intake",
+                        f"Waiting for user answers to {len(questions)} clarifying questions.",
+                        data={"questions": questions},
+                    )
+                    with _state_lock:
+                        ev = _answer_events.get(run_id)
+                    if ev is not None:
+                        ev.wait(timeout=time_budget_sec)
 
-        # ── 2. Guard ───────────────────────────────────────────────────────
-        _update_run(run_id, current_stage="guard", progress_percent=25.0, total_latency_seconds=elapsed())
-        _emit_event(run_id, "guard", "Checking document groundability...")
-        state = run_guard(state, skip_dense=skip_dense)
-        if state.requirements is not None:
-            (out_path / "requirements.json").write_text(
-                state.requirements.model_dump_json(indent=2), encoding="utf-8"
-            )
-        _emit_event(run_id, "guard", "Groundability check complete.")
+                    if _is_cancelled(run_id):
+                        _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
+                        _emit_event(run_id, "cancelled", "Run cancelled while awaiting answers.", level="warning")
+                        return
 
-        if human_checkpoint:
-            _update_run(
-                run_id,
-                status="awaiting_approval",
-                current_stage="guard",
-                progress_percent=30.0,
-                total_latency_seconds=elapsed(),
-            )
-            _emit_event(run_id, "guard", "Awaiting human checkpoint approval of requirements.")
-            with _state_lock:
-                ev = _approval_events.get(run_id)
-            if ev is not None:
-                ev.wait(timeout=time_budget_sec)
+                    with _state_lock:
+                        user_answers = _answer_payloads.pop(run_id, [])
+
+                    qa_answers = []
+                    for idx, q in enumerate(questions):
+                        ans_text = user_answers[idx].strip() if idx < len(user_answers) else ""
+                        assumed = not bool(ans_text)
+                        if assumed:
+                            ans_text = "(skipped – default assumed)"
+                        qa_answers.append({"question": q, "answer": ans_text, "assumed": assumed})
+
+                    _update_run(run_id, status="running", pending_questions_json=None)
+                else:
+                    qa_answers = _self_answer(questions, brief, doc_inspection, model, call_logs, warnings)
+
+                requirements = _extract_requirements(
+                    brief, doc_inspection, qa_answers, model, call_logs, warnings
+                )
+                state = state.model_copy(
+                    update={"requirements": requirements, "llm_call_logs": call_logs, "warnings": warnings}
+                )
+                req_file.write_text(requirements.model_dump_json(indent=2), encoding="utf-8")
+                _emit_event(run_id, "intake", "Intake complete.")
 
             if _is_cancelled(run_id):
                 _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
-                _emit_event(run_id, "cancelled", "Run cancelled at human checkpoint.", level="warning")
                 return
 
-            with _state_lock:
-                edited_req = _approval_payloads.pop(run_id, None)
-            if edited_req:
-                new_req = Requirements.model_validate(edited_req)
-                state = state.model_copy(update={"requirements": new_req})
-                (out_path / "requirements.json").write_text(
-                    new_req.model_dump_json(indent=2), encoding="utf-8"
+            # ── 2. Guard ───────────────────────────────────────────────────
+            _update_run(run_id, current_stage="guard", progress_percent=25.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "guard", "Checking document groundability...")
+            state = run_guard(state, skip_dense=skip_dense)
+            if state.requirements is not None:
+                req_file.write_text(state.requirements.model_dump_json(indent=2), encoding="utf-8")
+            _emit_event(run_id, "guard", "Groundability check complete.")
+
+            if human_checkpoint:
+                _update_run(
+                    run_id,
+                    status="awaiting_approval",
+                    current_stage="guard",
+                    progress_percent=30.0,
+                    total_latency_seconds=elapsed(),
                 )
-                _emit_event(run_id, "guard", "Applied edited requirements from human checkpoint.")
-            _update_run(run_id, status="running")
+                _emit_event(run_id, "guard", "Awaiting human checkpoint approval of requirements.")
+                with _state_lock:
+                    ev = _approval_events.get(run_id)
+                if ev is not None:
+                    ev.wait(timeout=time_budget_sec)
+
+                if _is_cancelled(run_id):
+                    _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
+                    _emit_event(run_id, "cancelled", "Run cancelled at human checkpoint.", level="warning")
+                    return
+
+                with _state_lock:
+                    edited_req = _approval_payloads.pop(run_id, None)
+                if edited_req:
+                    new_req = Requirements.model_validate(edited_req)
+                    state = state.model_copy(update={"requirements": new_req})
+                    req_file.write_text(new_req.model_dump_json(indent=2), encoding="utf-8")
+                    _emit_event(run_id, "guard", "Applied edited requirements from human checkpoint.")
+                _update_run(run_id, status="running")
 
         if _is_cancelled(run_id):
             _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
             return
 
         # ── 3. Generator ───────────────────────────────────────────────────
-        _update_run(run_id, current_stage="generator", progress_percent=40.0, total_latency_seconds=elapsed())
-        _emit_event(run_id, "generator", "Generating AgentDef specification...")
-        state = run_generator(state)
-        _emit_event(run_id, "generator", f"Generated agent '{state.agent_def.name if state.agent_def else ''}'.")
+        if agent_v0_file.exists():
+            loaded_agent = AgentDef.model_validate_json(agent_v0_file.read_text(encoding="utf-8"))
+            if loaded_agent.doc_folder != doc_folder:
+                loaded_agent = loaded_agent.model_copy(update={"doc_folder": doc_folder})
+                agent_v0_file.write_text(loaded_agent.model_dump_json(indent=2), encoding="utf-8")
+            state = state.model_copy(update={"agent_def": loaded_agent})
+            _update_run(run_id, current_stage="generator", progress_percent=40.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "generator", f"Resuming: loaded agent '{loaded_agent.name}' from checkpoint.")
+        else:
+            _update_run(run_id, current_stage="generator", progress_percent=40.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "generator", "Generating AgentDef specification...")
+            state = run_generator(state)
+
+            if state.agent_def is not None and state.agent_def.doc_folder != doc_folder:
+                state = state.model_copy(
+                    update={"agent_def": state.agent_def.model_copy(update={"doc_folder": doc_folder})}
+                )
+
+            if state.agent_def is not None:
+                agent_v0_file.write_text(state.agent_def.model_dump_json(indent=2), encoding="utf-8")
+            _emit_event(run_id, "generator", f"Generated agent '{state.agent_def.name if state.agent_def else ''}'.")
 
         if _is_cancelled(run_id):
             _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
             return
 
         # ── 4. Evalgen ─────────────────────────────────────────────────────
-        _update_run(run_id, current_stage="evalgen", progress_percent=55.0, total_latency_seconds=elapsed())
-        _emit_event(run_id, "evalgen", "Generating grounded evaluation suite...")
-        state = run_evalgen(state)
-        n_cases = len(state.eval_set.cases) if state.eval_set else 0
-        _emit_event(run_id, "evalgen", f"Generated {n_cases} validated eval cases.")
+        if evals_file.exists():
+            loaded_evals = EvalSet.model_validate_json(evals_file.read_text(encoding="utf-8"))
+            state = state.model_copy(update={"eval_set": loaded_evals})
+            _update_run(run_id, current_stage="evalgen", progress_percent=55.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "evalgen", f"Resuming: loaded {len(loaded_evals.cases)} eval cases from checkpoint.")
+        else:
+            _update_run(run_id, current_stage="evalgen", progress_percent=55.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "evalgen", "Generating grounded evaluation suite...")
+            state = run_evalgen(state)
+            n_cases = len(state.eval_set.cases) if state.eval_set else 0
+            _emit_event(run_id, "evalgen", f"Generated {n_cases} validated eval cases.")
+
+            if state.eval_set is not None:
+                evals_file.write_text(state.eval_set.model_dump_json(indent=2), encoding="utf-8")
 
         if _is_cancelled(run_id):
             _update_run(run_id, status="cancelled", finished_at=datetime.utcnow())
             return
 
         # ── 5. Judge ───────────────────────────────────────────────────────
-        _update_run(run_id, current_stage="judge", progress_percent=70.0, total_latency_seconds=elapsed())
-        _emit_event(run_id, "judge", "Evaluating agent on eval suite...")
-        state = run_judge(state, skip_dense=skip_dense, use_llm_judge=use_llm_judge)
-        if state.results:
-            (out_path / "results.json").write_text(
-                json.dumps([r.model_dump() for r in state.results], indent=2),
-                encoding="utf-8",
-            )
-            passed = sum(1 for r in state.results if r.verdict == "pass")
+        if results_file.exists():
+            raw_res = json.loads(results_file.read_text(encoding="utf-8"))
+            loaded_res = [CaseResult.model_validate(r) for r in raw_res]
+            state = state.model_copy(update={"results": loaded_res})
+            _update_run(run_id, current_stage="judge", progress_percent=70.0, total_latency_seconds=elapsed())
+            passed = sum(1 for r in loaded_res if r.verdict == "pass")
             _emit_event(
                 run_id,
                 "judge",
-                f"Initial evaluation pass rate: {passed}/{len(state.results)} ({passed/len(state.results):.1%})",
+                f"Resuming: loaded {len(loaded_res)} judge results from checkpoint ({passed}/{len(loaded_res)} passed).",
             )
+        else:
+            _update_run(run_id, current_stage="judge", progress_percent=70.0, total_latency_seconds=elapsed())
+            _emit_event(run_id, "judge", "Evaluating agent on eval suite...")
+            state = run_judge(state, skip_dense=skip_dense, use_llm_judge=use_llm_judge)
+            if state.results:
+                results_file.write_text(
+                    json.dumps([r.model_dump() for r in state.results], indent=2),
+                    encoding="utf-8",
+                )
+                passed = sum(1 for r in state.results if r.verdict == "pass")
+                _emit_event(
+                    run_id,
+                    "judge",
+                    f"Initial evaluation pass rate: {passed}/{len(state.results)} ({passed/len(state.results):.1%})",
+                )
 
         # ── 6. Critic loop ─────────────────────────────────────────────────
         while (
@@ -413,12 +465,6 @@ def execute_run(run_id: int, skip_dense: bool = False, use_llm_judge: bool = Tru
         _emit_event(run_id, "report", "Writing honest scorecard and report...")
         state = run_report(state)
         if state.agent_def is not None:
-            # Always pin doc_folder to the original absolute docs directory so
-            # the judge, chat, and runner can resolve it without ambiguity.
-            if state.agent_def.doc_folder != doc_folder:
-                state.agent_def = state.agent_def.model_copy(
-                    update={"doc_folder": doc_folder}
-                )
             (out_path / "agent.json").write_text(
                 state.agent_def.model_dump_json(indent=2), encoding="utf-8"
             )

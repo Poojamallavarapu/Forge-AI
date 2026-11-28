@@ -233,6 +233,15 @@ with tab_forge:
         if run_status_data.get("error_message"):
             st.error(f"Error: {run_status_data['error_message']}")
 
+        if r_status == "failed":
+            if st.button("🔄 Resume Run from Checkpoint", type="primary"):
+                try:
+                    client.resume_run(run_status_data["id"])
+                    st.success("Run re-queued! Resuming from last saved checkpoint...")
+                    st.rerun()
+                except APIError as exc:
+                    st.error(exc.detail)
+
         # Event log polling
         try:
             ev_data = client.get_events(

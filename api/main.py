@@ -415,6 +415,36 @@ def post_cancel(
     return {"run_id": run_id, "cancelled": True}
 
 
+@app.post("/runs/{run_id}/resume")
+def post_resume(
+    run_id: int,
+    _: str = Depends(verify_token),
+) -> dict[str, Any]:
+    """Resume a failed run from where it stopped, reusing saved artifacts."""
+    from api.worker import enqueue_run as _enqueue
+
+    db = SessionLocal()
+    try:
+        row = db.query(Run).filter(Run.id == run_id).first()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Run not found")
+        if row.status != "failed":
+            raise HTTPException(
+                status_code=409,
+                detail=f"Only failed runs can be resumed (current status: {row.status})"
+            )
+        # Reset status to queued so the worker picks it up
+        row.status = "queued"
+        row.error_message = None
+        row.finished_at = None
+        db.commit()
+    finally:
+        db.close()
+
+    _enqueue(run_id)
+    return {"run_id": run_id, "resumed": True, "message": "Run re-queued; will resume from last checkpoint."}
+
+
 # ─────────────────────────── Artifacts & Download ────────────────────────────
 
 

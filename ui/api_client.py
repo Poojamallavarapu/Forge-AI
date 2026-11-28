@@ -123,6 +123,11 @@ class ForgeAPIClient:
             resp = client.post(f"{self.base_url}/runs/{run_id}/cancel", headers=self._headers())
             return self._handle(resp)
 
+    def resume_run(self, run_id: int) -> dict[str, Any]:
+        with httpx.Client(timeout=self.timeout) as client:
+            resp = client.post(f"{self.base_url}/runs/{run_id}/resume", headers=self._headers())
+            return self._handle(resp)
+
     def list_artifacts(self, run_id: int) -> dict[str, Any]:
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.get(f"{self.base_url}/runs/{run_id}/artifacts", headers=self._headers())
