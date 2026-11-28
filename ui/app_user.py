@@ -210,7 +210,7 @@ except Exception:
 
 # ─────────────────────────── Tabs ────────────────────────────────────────────
 
-tab_build, tab_chat, tab_history = st.tabs(["🚀 Build Agent", "💬 Chat", "📋 My Runs"])
+tab_build, tab_chat = st.tabs(["🚀 Build Agent", "💬 Chat"])
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 1 — BUILD AGENT
@@ -473,34 +473,3 @@ with tab_chat:
                     else:
                         st.error(f"Error: {exc.detail}")
             st.rerun()
-
-# ══════════════════════════════════════════════════════════════════════════════
-# TAB 3 — MY RUNS (history)
-# ══════════════════════════════════════════════════════════════════════════════
-with tab_history:
-    st.markdown("### 📋 My Past Runs")
-    try:
-        runs = client.list_runs()
-    except Exception:
-        runs = []
-
-    if not runs:
-        st.info("No runs yet. Build your first agent in the 'Build Agent' tab!")
-    else:
-        for r in reversed(runs):
-            status = r.get("status", "unknown")
-            score  = r.get("final_pass_rate")
-            icon   = {"done": "✅", "failed": "❌", "running": "⏳", "cancelled": "🚫"}.get(status, "❓")
-            score_str = f"{score*100:.0f}%" if score is not None else "—"
-
-            with st.container():
-                c1, c2, c3, c4 = st.columns([3, 2, 2, 2])
-                run_label = r.get("run_name") or f"Run #{r['id']}"
-                c1.markdown(f"**{icon} {run_label}**")
-                c2.markdown(f"Score: **{score_str}**")
-                c3.markdown(f"`{status}`")
-                if c4.button("Load", key=f"load_run_{r['id']}"):
-                    select_run(r["id"])
-                    st.session_state["active_tab"] = "chat"
-                    st.rerun()
-            st.divider()
