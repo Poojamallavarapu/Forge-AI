@@ -27,6 +27,19 @@ from forgeai.schemas import AgentDef, Provider
 if os.environ.get("SPACE_ID") and not os.environ.get("LLM_PROVIDER"):
     os.environ["LLM_PROVIDER"] = "huggingface"
 
+try:
+    import spaces  # type: ignore[import-untyped]
+
+    _gpu_build = spaces.GPU(duration=240)
+    _gpu_chat = spaces.GPU(duration=60)
+except ImportError:
+
+    def _gpu_build(fn: Any) -> Any:  # type: ignore[misc]
+        return fn
+
+    def _gpu_chat(fn: Any) -> Any:  # type: ignore[misc]
+        return fn
+
 REPO_ROOT = Path(__file__).resolve().parent
 
 DEMO_AGENTS: dict[str, tuple[Path, Path]] = {
@@ -85,6 +98,27 @@ def _fail_card_html(msg: str) -> str:
     """
 
 
+@_gpu_build
+def _run_build_on_gpu(brief: str, docs_dir: str, out_dir: str) -> Any:
+    return run_forge_pipeline(
+        brief=brief,
+        doc_folder=docs_dir,
+        output_dir=out_dir,
+        non_interactive=True,
+        skip_dense=False,
+        use_llm_judge=True,
+    )
+
+
+@_gpu_chat
+def _run_chat_on_gpu(question: str, agent_def: AgentDef, provider: Provider) -> Any:
+    return run_agent(
+        question=question,
+        agent_def=agent_def,
+        provider=provider,
+    )
+
+
 def build_agent_handler(
     brief: str,
     files: list[Any] | None,
@@ -120,14 +154,7 @@ def build_agent_handler(
         shutil.copy2(src, docs_dir / src.name)
 
     try:
-        state = run_forge_pipeline(
-            brief=brief,
-            doc_folder=str(docs_dir),
-            output_dir=str(out_dir),
-            non_interactive=True,
-            skip_dense=False,
-            use_llm_judge=True,
-        )
+        state = _run_build_on_gpu(brief, str(docs_dir), str(out_dir))
     except Exception as exc:
         return (
             _fail_card_html(f"{exc}"),
@@ -198,10 +225,10 @@ def chat_handler(
     agent_def = agent_def.model_copy(update={"doc_folder": str(docs_dir)})
 
     try:
-        resp = run_agent(
-            question=message,
-            agent_def=agent_def,
-            provider=_active_provider(),
+        resp = _run_chat_on_gpu(
+            message,
+            agent_def,
+            _active_provider(),
         )
     except Exception as exc:
         return f"Error running agent: {exc}"

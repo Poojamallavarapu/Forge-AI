@@ -15,9 +15,9 @@ llm:
 
   provider_models:
     huggingface:
-      agent: "Qwen/Qwen2.5-7B-Instruct"
-      judge: "Qwen/Qwen2.5-7B-Instruct"
-      eval_gen: "Qwen/Qwen2.5-7B-Instruct"
+      agent: "Qwen/Qwen2.5-3B-Instruct"
+      judge: "Qwen/Qwen2.5-3B-Instruct"
+      eval_gen: "Qwen/Qwen2.5-3B-Instruct"
       embeddings: "all-MiniLM-L6-v2"
     groq:
       agent: "openai/gpt-oss-20b"
