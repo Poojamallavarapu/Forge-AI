@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import tempfile
+import traceback
 import uuid
 from pathlib import Path
 from typing import Any
@@ -156,9 +157,12 @@ def build_agent_handler(
     try:
         state = _run_build_on_gpu(brief, str(docs_dir), str(out_dir))
     except Exception as exc:
+        tb = traceback.format_exc()
+        print(f"Build error:\n{tb}", flush=True)
+        detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
         return (
-            _fail_card_html(f"{exc}"),
-            "",
+            _fail_card_html(detail),
+            f"```\n{tb[-1500:]}\n```",
             gr.update(visible=False, value=None),
             gr.update(visible=False, value=None),
             custom_agents,

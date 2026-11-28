@@ -314,7 +314,7 @@ def _get_hf_pipeline(model_id: str) -> Any:
         if device == "cuda":
             model = AutoModelForCausalLM.from_pretrained(
                 model_id,
-                torch_dtype=torch.float16,
+                torch_dtype=torch.bfloat16,
                 device_map="auto",
                 low_cpu_mem_usage=True,
             )
@@ -352,11 +352,10 @@ def _hf_infer_impl(
         max_new_tokens=max_new_tokens,
         temperature=max(temperature, 0.01),
         do_sample=True,
+        return_full_text=False,
         pad_token_id=pipe.tokenizer.eos_token_id,
     )
     generated = out[0]["generated_text"]
-    if generated.startswith(full_prompt):
-        generated = generated[len(full_prompt) :]
     return generated.strip()
 
 
