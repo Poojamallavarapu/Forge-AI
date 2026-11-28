@@ -30,7 +30,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install faiss-cpu
-          pip install -e ".[dev]"
+          pip install -e ".[dev,ui]"
 
       - name: Lint with ruff
         run: ruff check forgeai api cli tests
