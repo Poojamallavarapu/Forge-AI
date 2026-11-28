@@ -339,6 +339,7 @@ def create_demo() -> gr.Blocks:
                     choices=initial_choices,
                     value=default_agent,
                     interactive=True,
+                    filterable=False,
                 )
                 gr.ChatInterface(
                     fn=chat_handler,
