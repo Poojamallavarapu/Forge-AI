@@ -12,8 +12,8 @@ ForgeAI takes a one-paragraph brief and a folder of documents, and **autonomousl
 
 ```bash
 # 1. Clone and install
-git clone <repo>
-cd forgeai
+git clone https://github.com/Poojamallavarapu/Forge-AI.git
+cd Forge-AI
 pip install -e ".[dev]"
 
 # 2. Configure
