@@ -120,6 +120,7 @@ docker compose up --build
 ---
 
 ## Demos & Verified Results
+<img width="1028" height="847" alt="Screenshot 2026-11-30 034451" src="https://github.com/user-attachments/assets/59d6b1fb-b66c-4c1b-bedb-0df08c796263" />
 
 | Demo | Brief | Attached Tools | Local Ollama Result | Artifacts |
 |---|---|---|---|---|
