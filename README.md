@@ -1,4 +1,13 @@
-
+---
+title: ForgeAI
+emoji: 🔨
+colorFrom: purple
+colorTo: blue
+sdk: gradio
+sdk_version: "4.44.0"
+app_file: ui/app.py
+pinned: false
+---
 
 # ForgeAI – The Agent That Builds Agents
 
