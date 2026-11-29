@@ -423,14 +423,8 @@ def run_judge(
 
     retriever = None
     if runner_fn is None:
-        # Always use state.doc_folder (the actual pipeline docs dir) so the
-        # retriever finds the right folder regardless of what the LLM wrote
-        # into agent_def.doc_folder.
-        agent_def_for_retrieval = state.agent_def.model_copy(
-            update={"doc_folder": state.doc_folder}
-        ) if state.agent_def.doc_folder != state.doc_folder else state.agent_def
         retriever = get_or_build_retriever(
-            agent_def_for_retrieval,
+            state.agent_def,
             base_dir=Path(state.output_dir) if state.output_dir else None,
             skip_dense=skip_dense,
         )

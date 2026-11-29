@@ -1,0 +1,5 @@
+plan,monthly_price,joining_fee,guest_passes,classes_included
+Basic,"₹1,200","₹500",0,no
+Standard,"₹1,800","₹500",1,yes
+Premium,"₹2,500","₹500",2,yes
+Annual Premium,"₹24,000","₹0",2,yes
