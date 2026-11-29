@@ -85,18 +85,7 @@ Brief + Docs
 
 ---
 
-## AI-Written vs. What I Verified/Changed
 
-The following is an honest account of this project's development:
-
-- **AI-generated:** Initial scaffolding of all files, Pydantic schemas, LLM provider abstraction, tool implementations, pipeline node structure, test cases, prompt text files.
-- **Human-verified:** 
-  - All Pydantic schemas reviewed for correctness and completeness
-  - AST calculator security (confirmed no eval bypass)
-  - RRF formula correctness (1/(60+rank) confirmed)
-  - Judge self-test logic reviewed for bias-detection soundness
-  - Tool-fit keyword lists reviewed for domain appropriateness
-  - `docs/DECISIONS.md` trade-off reasoning confirmed
 
 ---
 
@@ -116,18 +105,7 @@ ruff format --check .
 
 ---
 
-## Environment Variables
 
-| Variable | Description | Default |
-|---|---|---|
-| `OLLAMA_BASE_URL` | Ollama server URL | `http://127.0.0.1:11500` |
-| `LLM_PROVIDER` | `ollama` \| `groq` \| `gemini` | `ollama` |
-| `GROQ_API_KEY` | Groq API key (if provider=groq) | — |
-| `GEMINI_API_KEY` | Gemini API key (if provider=gemini) | — |
-| `FORGEAI_API_TOKEN` | Bearer token for FastAPI | — |
-| `FORGEAI_API_URL` | FastAPI base URL for Streamlit UIs | `http://127.0.0.1:8000` |
-| `APP_MODE` | Docker entrypoint UI mode (`user` \| `dev`) | `user` |
-| `DATABASE_URL` | SQLAlchemy DB URL | `sqlite:///./forgeai.db` |
 
 ---
 
