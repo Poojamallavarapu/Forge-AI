@@ -89,19 +89,9 @@ Brief + Docs
 
 ---
 
-## Running Tests
 
-```bash
-# All tests
-pytest
 
-# With coverage
-pytest --cov=forgeai
 
-# Lint
-ruff check .
-ruff format --check .
-```
 
 ---
 
