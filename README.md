@@ -1,11 +1,10 @@
 ---
 title: ForgeAI
-emoji: 🔨
-colorFrom: purple
-colorTo: blue
-sdk: streamlit
-sdk_version: "1.40.0"
-app_file: ui/app.py
+emoji: 🛠️
+colorFrom: indigo
+colorTo: purple
+sdk: gradio
+app_file: app.py
 pinned: false
 ---
 
